@@ -1,0 +1,11 @@
+﻿* text=auto eol=lf
+*.img binary
+*.png binary
+*.jpg binary
+*.so binary
+*.jar binary
+*.apk binary
+*.bin binary
+*.dtb binary
+*.zImage binary
+kernel binary

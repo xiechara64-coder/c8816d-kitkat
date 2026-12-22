@@ -1,0 +1,87 @@
+# Copyright (c) 2012, The Linux Foundation. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are
+# met:
+#     * Redistributions of source code must retain the above copyright
+#       notice, this list of conditions and the following disclaimer.
+#     * Redistributions in binary form must reproduce the above
+#       copyright notice, this list of conditions and the following
+#       disclaimer in the documentation and/or other materials provided
+#       with the distribution.
+#     * Neither the name of The Linux Foundation nor the names of its
+#       contributors may be used to endorse or promote products derived
+#       from this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
+# WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+# MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
+# ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS
+# BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+# BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+# WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+# IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
+# ============================================================================
+#  C8816D (HUAWEI, MSM8610, 电信 CDMA) — 合并版 fstab.qcom
+#
+#  合并来源：
+#    [S] = 真机原版（从设备 boot.img 的 ramdisk 提取，1394 B，见 stock-from-device/）
+#          —— 反映设备真实分区与真实挂载选项
+#    [C] = 上游 CM-11.0 设备树（moetayuko/android_device_huawei_c8816@cm-11.0）
+#          —— 补齐 CM 必需的条目
+#
+#  合并原则：
+#    1) 只保留 C8816D 上真实存在的分区（依 /proc/partitions 与
+#       /dev/block/platform/msm_sdcc.1/by-name/ 实测）
+#    2) 采纳 CM 必需的 /boot、/recovery、/misc 与 SD 卡 voldmanaged 项
+#    3) 已存在分区的挂载选项优先采用 [S]（真机行为最可靠）
+# ============================================================================
+
+#<src>                                            <mnt_point>  <type>  <mnt_flags and options>                          <fs_mgr_flags>
+
+# ---- 真机实测存在的 ext4 分区（选项取自 [S]）--------------------------------
+/dev/block/platform/msm_sdcc.1/by-name/system       /system         ext4    ro,noload,barrier=1                                               wait
+/dev/block/platform/msm_sdcc.1/by-name/cache        /cache          ext4    nosuid,nodev,barrier=1                                            wait,check,continue
+/dev/block/platform/msm_sdcc.1/by-name/userdata     /data           ext4    nosuid,nodev,barrier=1,noauto_da_alloc                            wait,check,encryptable=footer,continue
+/dev/block/platform/msm_sdcc.1/by-name/persist      /persist        ext4    nosuid,nodev,barrier=1                                            wait,check,continue
+/dev/block/platform/msm_sdcc.1/by-name/log          /log            ext4    nosuid,nodev,barrier=1                                            wait,check,continue
+
+# ---- CM / recovery 必需：以下三项 [C] 有、[S] 无 ----------------------------
+# 真机 fstab 未列这三项，但 CM 的 recovery 需用 /misc 写 bootloader 消息、
+# 用 /boot 与 /recovery 做备份恢复。三者均为 emmc（裸块设备，无文件系统）。
+/dev/block/platform/msm_sdcc.1/by-name/boot         /boot           emmc    defaults                                                          defaults
+/dev/block/platform/msm_sdcc.1/by-name/recovery     /recovery       emmc    defaults                                                          defaults
+/dev/block/platform/msm_sdcc.1/by-name/misc         /misc           emmc    defaults                                                          defaults
+
+# ---- SD 卡（[C] 有、[S] 无）：C8816D 为双 SD 结构，已实测印证 --------------
+#   msm_sdcc.1/mmc_host = mmcblk0p25 -> /storage/sdcard0（内置存储卡）
+#   msm_sdcc.2/mmc_host = mmcblk1p1  -> /storage/sdcard1（外置 TF 卡）
+#   真机 /proc/mounts 实测：/dev/block/vold/179:25 -> /storage/sdcard0
+#                          /dev/block/vold/179:65 -> /storage/sdcard1
+#   注：真机 /data/sdext2（= mmcblk1p2）曾以 ext4 挂载，属用户自建分区，
+#       不列入 fstab，交给 vold / 用户脚本处理。
+/devices/msm_sdcc.1/mmc_host                        auto            auto    nosuid,nodev                                                      wait,voldmanaged=sdcard0:25
+/devices/msm_sdcc.2/mmc_host                        auto            auto    nosuid,nodev                                                      wait,voldmanaged=sdcard1:auto
+
+# ============================================================================
+#  待确认项（需实机验证，勿当作已解决）
+# ============================================================================
+# 1) /data 的 encryptable=footer
+#    保留 [S] 真机原值。这是华为的加密尾标（footer）格式。
+#    保留理由：若该分区已被华为加密，改掉会导致挂载失败。
+#    备选方案（若首次启动报加密相关错误）：改为 [C] 的
+#      noatime,nosuid,nodev,barrier=1,data=ordered,noauto_da_alloc  wait,check,length=-16384
+#    未验证点：CM-11 的 data 加密也用 footer 格式，但华为实现是否与 AOSP 兼容
+#              **未在 CM-11 上实测过**。
+#
+# 2) continue 标志
+#    [S] 在 cache/userdata/persist/log 上带 continue，表示挂载失败不阻塞启动。
+#    这对首次移植调试有利（单个分区失败不至于卡死），故保留 [S] 的写法。
+#
+# 3) 真机原版另有两条注释掉的历史条目（mmcblk0p11 / mmcblk0p12），
+#    与当前分区表不符（实测 system=mmcblk0p23、userdata=mmcblk0p24），故不保留。
+# ============================================================================

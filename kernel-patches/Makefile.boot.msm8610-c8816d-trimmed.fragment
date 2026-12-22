@@ -1,0 +1,81 @@
+# ============================================================================
+#  C8816D 定向裁剪版 —— arch/arm/mach-msm/Makefile.boot 的 MSM8610 dtb 段
+#
+#  替换范围：原文件中
+#      dtb-$(CONFIG_ARCH_MSM8610) += <各机型>.dtb
+#  的全部有效条目（原 29 条）。
+#
+#  裁剪依据（全部实测，非推断）：
+#    - C8816D 的 DTB 已确证为 huawei-g620d-va-v2.dtb
+#        * 该 DTB 内 fac,product_name = "HUAWEI C8816D"
+#        * board-id = <8018 4>，与 DTS 源 huawei-g620d-va-v2.dts 逐字一致
+#        * model = "Qualcomm MSM 8610 QRD G620D v2"
+#        * 它是 29 个 DTB 中唯一带 "C8816D" 标识的一个
+#        * 详见 C8816D-DTB身份认定与MDSS前置条件.md
+#
+#  体积收益（实测基数）：
+#    - 原 dt.img：4,259,840 B (4.06 MB)，29 个 DTB，QCDT 头表 6,144 B
+#    - 裁剪后   ：  149,504 B (0.14 MB)， 1 个 DTB  => 省 4,110,336 B (~3.92 MB)
+#
+#  说明：
+#   - QCDT 表项由内核 scripts/dtc 依据各 DTS 的 qcom,board-id / qcom,msm-id 生成，
+#     裁剪源文件后表项数量自动减少，无需手工改表。
+#   - 被注释掉的机型保留为注释，便于日后需要时快速恢复（也便于对照排查）。
+# ============================================================================
+
+# ---- C8816D 必需（唯一保留） ----
+	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g620d-va-v2.dtb
+
+# ---------------------------------------------------------------------------
+# 以下机型与 C8816D 无关，已裁剪（保留注释供查）
+#   名称              board-id   机型
+#   msm8610-v1-qrd-skuac.dtb      8000  G730_C10
+#   msm8610-v2-qrd-skuac.dtb      8000  G730_C10
+#   huawei-mainboard-v1.dtb       8002  MAINBOARD
+#   huawei-mainboard-v2.dtb       8002  MAINBOARD
+#   huawei-g620c-va-v1.dtb        8016  HUAWEI C8816
+#   huawei-g620c-va-v2.dtb        8016  HUAWEI C8816
+#   huawei-g630-u00-va-v2.dtb     8003  G630_U00
+#   huawei-g630-c00-va-v2.dtb     8004  G630_C00
+#   huawei-y330-c00-va-v2.dtb     8005  Y330_C00
+#   huawei-g6-c00-va-v1.dtb       8017  HUAWEI G6-C00
+#   huawei-g6-c00-va-v2.dtb       8017  HUAWEI G6-C00
+#   huawei-g630-u10-va-v2.dtb     8019  G630_U10
+#   huawei-h870c-va-v2.dtb        8020  H870C
+#   huawei-y330-c20-va-v2.dtb     8021  Y330_C20
+#   huawei-g615-u10-va-v2.dtb     8026  (g615)
+#   huawei-y530-u00-va-v1.dtb     8032  Y530_U00
+#   huawei-y530-u00-va-v2.dtb     8032  Y530_U00
+#   huawei-g6-u251-va-v2.dtb      8034  G6_U251
+#   huawei-g630-u251-va-v2.dtb    8035  G630_U251
+#   huawei-g630-u20-va-v2.dtb     8036  G630_U20
+#   huawei-y530-u051-va-v1.dtb    8048  Y530_U051
+#   huawei-y530-u051-va-v2.dtb    8048  Y530_U051
+#   huawei-g6-u10-va-v2.dtb       8049  G6_U10
+#   huawei-g6-u34-va-v2.dtb       8050  G6_U34
+#   huawei-g630-c10-va-v2.dtb     8051  G630_C10
+#   huawei-h871g-va-v2.dtb        8052  H871G
+#   huawei-y530-u051-va-v1.dtb    8048  Y530_U051
+#   huawei-g6-u00-va-v1.dtb       8001  G6_U00
+#   huawei-g6-u00-va-v2.dtb       8001  G6_U00
+# ---------------------------------------------------------------------------
+
+# ============================================================================
+#  备选：保守方案（若担心 bootloader 依 platform-id 兼容选择，可改用这组）
+#
+#  保留 9 个 DTB（5 类机型），实测 dt.img ≈ 1,333,248 B (1.27 MB)
+#  仍比原 4,259,840 B (4.06 MB) 省 2,926,592 B（68.7%）
+#
+#  若只想再省一点而不影响安全，可退一步用"最小+同主板"（4 个 DTB）：
+#      dt.img ≈ 436,224 B (0.42 MB)，省 3.82 MB（89.8%）
+# ============================================================================
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-g620d-va-v2.dtb    # 8018 C8816D  ← 必需
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-g620c-va-v1.dtb    # 8016 C8816
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-g620c-va-v2.dtb    # 8016 C8816
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-mainboard-v1.dtb   # 8002 同平台兜底
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-mainboard-v2.dtb   # 8002 同平台兜底
+#    dtb-$(CONFIG_ARCH_MSM8610) += msm8610-v1-qrd-skuac.dtb  # 8000 参考板
+#    dtb-$(CONFIG_ARCH_MSM8610) += msm8610-v2-qrd-skuac.dtb  # 8000 参考板
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-g6-c00-va-v1.dtb   # 8017 同主板(G6-C00)
+#    dtb-$(CONFIG_ARCH_MSM8610) += huawei-g6-c00-va-v2.dtb   # 8017 同主板(G6-C00)
+# ============================================================================

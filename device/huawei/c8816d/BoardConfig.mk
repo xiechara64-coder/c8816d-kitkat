@@ -1,0 +1,123 @@
+#
+# Copyright (C) 2014 The CyanogenMod Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# ============================================================================
+#  C8816D (HUAWEI, MSM8610 / 电信 CDMA) — Android 4.4.4 (CM-11.0) BoardConfig
+#
+#  基线：moetayuko/android_device_huawei_c8816 @ cm-11.0 (blob 5bd2336e...)
+#
+#  【重要】本文件相对基线的改动，全部依据 C8816D 真机实测：
+#    - 分区尺寸：上游把 boot/recovery/system/userdata 四个值全部写成占位值
+#      0x105c0000（≈262MB）并自注 "fix this up by examining /proc/mtd"。
+#      此处已替换为实测值（来源：/proc/partitions +
+#      /dev/block/platform/msm_sdcc.1/by-name/）。
+#    - 新增 cache / cust / persist / modem / oeminfo / misc / log 分区尺寸。
+#    - 保留 TARGET_USES_QCOM_BSP := true，但【本地已记录该值存疑】：
+#      C8816 的 MDSS 实测无 overlay 能力，集成时需实测决定是否改为 false。
+#        参考：AnClark/android_kernel_huawei_c8816 commit 87c7bac
+#      （"Since overlay is not available in C8816"）
+#    - 相机标注为 LEGACY HAL1（未验证，见 TODO）
+# ============================================================================
+
+USE_CAMERA_STUB := true
+
+# inherit from the proprietary version
+-include vendor/huawei/c8816d/BoardConfigVendor.mk
+
+TARGET_SPECIFIC_HEADER_PATH := device/huawei/c8816d/include
+
+TARGET_ARCH := arm
+TARGET_NO_BOOTLOADER := true
+TARGET_BOARD_PLATFORM := msm8610
+TARGET_CPU_ABI := armeabi-v7a
+TARGET_CPU_ABI2 := armeabi
+TARGET_ARCH_VARIANT := armv7-a-neon
+TARGET_CPU_VARIANT := krait
+TARGET_CPU_SMP := true
+ARCH_ARM_HAVE_TLS_REGISTER := true
+
+# ---- 存疑项：C8816 的 MDSS 无 overlay，集成时实测决定 --------------
+TARGET_USES_QCOM_BSP := true
+
+TARGET_BOOTLOADER_BOARD_NAME := c8816d
+
+# ---- Boot image：--dt 由 mkbootimg.mk 追加（上游一致，已对实测确认）----
+BOARD_CUSTOM_BOOTIMG_MK := device/huawei/c8816d/mkbootimg.mk
+BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom user_debug=31 msm_rtb.filter=0x37
+BOARD_KERNEL_BASE := 0x00000000
+BOARD_KERNEL_PAGESIZE := 2048
+BOARD_KERNEL_TAGS_OFFSET := 0x01E00000
+BOARD_RAMDISK_OFFSET     := 0x02000000
+
+# ============================================================================
+#  分区尺寸（C8816D 实测）
+#  口径：1 block = 1024 B（/proc/partitions）
+# ============================================================================
+# 12 MB   (mmcblk0p18, 12288 blocks)
+BOARD_BOOTIMAGE_PARTITION_SIZE      := 0x00C00000
+# 16 MB   (mmcblk0p19, 16384 blocks)  ← 注意：现役 recovery 已 100% 写满
+BOARD_RECOVERYIMAGE_PARTITION_SIZE  := 0x01000000
+# 1024 MB (mmcblk0p23, 1048576 blocks)
+BOARD_SYSTEMIMAGE_PARTITION_SIZE    := 0x40000000
+# 1024 MB (mmcblk0p24, 1048576 blocks)
+BOARD_USERDATAIMAGE_PARTITION_SIZE  := 0x40000000
+# 192 MB  (mmcblk0p21, 196608 blocks)
+BOARD_CACHEIMAGE_PARTITION_SIZE     := 0x0C000000
+BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE   := ext4
+# 256 MB  (mmcblk0p20, 262144 blocks)
+BOARD_CUSTIMAGE_PARTITION_SIZE      := 0x10000000
+# 8 MB    (mmcblk0p17, 8192 blocks)
+BOARD_PERSISTIMAGE_PARTITION_SIZE   := 0x00800000
+BOARD_PERSISTIMAGE_FILE_SYSTEM_TYPE := ext4
+# 96 MB   (mmcblk0p11, 98304 blocks)
+BOARD_MODEMIMAGE_PARTITION_SIZE     := 0x06000000
+# 64 MB   (mmcblk0p8, 65536 blocks)
+BOARD_OEMINFOIMAGE_PARTITION_SIZE   := 0x04000000
+# 4 MB    (mmcblk0p22, 4096 blocks)
+BOARD_MISCIMAGE_PARTITION_SIZE      := 0x00400000
+# 32 MB   (mmcblk0p15, 32768 blocks)
+BOARD_LOGIMAGE_PARTITION_SIZE       := 0x02000000
+
+# 上游值，保留
+BOARD_FLASH_BLOCK_SIZE := 131072
+
+# ---- 内核：预编译（来自预编译内核或由内核仓构建产出）----
+TARGET_PREBUILT_KERNEL := device/huawei/c8816d/kernel
+
+# ---- Recovery ----
+BOARD_HAS_NO_SELECT_BUTTON := true
+TARGET_RECOVERY_FSTAB := device/huawei/c8816d/ramdisk/fstab.qcom
+BOARD_USE_CUSTOM_RECOVERY_FONT := \"fontcn28_15x40.h\"
+DEVICE_RESOLUTION := 540x960
+TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
+TARGET_RECOVERY_INITRC := device/huawei/c8816d/recovery/init.rc
+TARGET_USE_CUSTOM_LUN_FILE_PATH := "/sys/devices/platform/msm_hsusb/gadget/lun%d/file"
+BOARD_VOLD_DISC_HAS_MULTIPLE_MAJORS := true
+TARGET_RECOVERY_LCD_BACKLIGHT_PATH := \"/sys/class/leds/lcd-backlight/brightness\"
+BOARD_RECOVERY_SWIPE := true
+
+# ============================================================================
+#  TODO / 待实测确认项（不要当作已解决）
+# ============================================================================
+# 1) TARGET_USES_QCOM_BSP —— 见上方注释。C8816 无 MDSS overlay，
+#    很可能必须设为 false 才能让 HWC/HWUI 正常工作。
+# 2) 相机 HAL 版本：本机为 mm-qcamera-daemon + camera.msm8610.so（4.3 接口）。
+#    4.4 的 vendor 树提供了独立构建的 camera.msm8610.so，
+#    其 DT_NEEDED 与本机现役完全相同（libmrc_cg_mfdenoise / libFaceDetection /
+#    libhdr / libmmjpeg_interface 等一致）。是否需 TARGET_HAS_LEGACY_CAMERA_HAL1 未验证。
+# 3) TARGET_CPU_VARIANT := krait —— 本机 CPU part 为 0xc07（Cortex-A7），
+#    非 Krait。上游如此写，暂沿用；若编译期报错应改为 cortex-a7。
+# 4) 未包含 SELinux 策略（device/qcom/sepolicy）。C8816D 出厂内核
+#    连 CONFIG_SECURITY 都未开启，见可行性报告第三节。

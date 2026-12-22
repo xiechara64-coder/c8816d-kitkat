@@ -1,0 +1,96 @@
+# C8816D 内核配置片段（Android 4.4 / CM-11.0）
+#
+# 用法：把这 30 余项合并进内核 .config，然后 `make oldconfig`
+#       （或在 c8816_defconfig 里对应替换后 `make c8816_defconfig`）
+#
+# 基准：设备出厂内核配置（从 boot.img 内嵌 IKCFG 解出，kernel_config_from_boot.txt）
+#       —— 本片段只列"需要改动的项"，未列出的项一律保持设备原值。
+#
+# 每条都标注了是否必需：
+#   [必需] 4.4 用户空间明确依赖
+#   [建议] 有益、低风险，但未找到"必需"的直接证据
+#   [说明] 不需改动，仅记录，防止误改
+
+# ============================================================================
+# [必需] SELinux / LSM 框架
+#   设备出厂状态： # CONFIG_SECURITY is not set  (连 LSM 框架都没有)
+#   同源内核树已支持 SELinux，无需 backport 代码，仅需打开
+# ============================================================================
+CONFIG_SECURITY=y
+CONFIG_SECURITY_NETWORK=y
+CONFIG_SECURITY_SELINUX=y
+CONFIG_SECURITY_SELINUX_BOOTPARAM=y
+CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=1
+CONFIG_SECURITY_SELINUX_DEVELOP=y
+CONFIG_SECURITY_SELINUX_AVC_STATS=y
+CONFIG_SECURITY_SELINUX_CHECKREQPROT_VALUE=1
+CONFIG_DEFAULT_SECURITY_SELINUX=y
+CONFIG_DEFAULT_SECURITY="selinux"
+CONFIG_LSM_MMAP_MIN_ADDR=65536
+
+# ============================================================================
+# [必需] 文件系统 security xattr
+#   不开会在挂载时报告：
+#     SELinux: (dev mmcblk0p21, type ext4) has no security xattr handler
+# ============================================================================
+CONFIG_EXT2_FS_SECURITY=y
+CONFIG_EXT3_FS_SECURITY=y
+CONFIG_EXT4_FS_SECURITY=y
+
+# ============================================================================
+# [必需] mmap ASLR 可调（由补丁 e499b75 引入）
+#   设备 PAGE_OFFSET=0xC0000000 (CONFIG_VMSPLIT_3G=y)
+#   arch/arm/Kconfig 的默认值分支：
+#       default 14 if PAGE_OFFSET=0x40000000
+#       default 15 if PAGE_OFFSET=0x80000000
+#       default 16            <-- 本机落在这里
+#   因此 mmap_rnd_bits_min=8, mmap_rnd_bits_max=16
+# ============================================================================
+CONFIG_ARCH_MMAP_RND_BITS=16
+
+# ============================================================================
+# [建议] 一并打开（低风险，避免 userspace 依赖缺失）
+# ============================================================================
+CONFIG_CGROUP_DEVICE=y
+CONFIG_SECCOMP=y
+CONFIG_NETFILTER_XT_TARGET_IDLETIMER=y
+# SELinux syscall 审计（若开 SELinux 建议开）
+CONFIG_AUDITSYSCALL=y
+
+# ============================================================================
+# [说明] 以下项**不要动** —— 设备原值已满足 4.4，且实测确认
+# ============================================================================
+# CONFIG_ION=y                        # 图形栈内存分配，4.4 必需
+# CONFIG_ION_MSM=y
+# CONFIG_ANDROID_BINDER_IPC=y         # 注意：无 ANDROID_BINDER_IPC_32BIT 选项
+# CONFIG_ASHMEM=y
+# CONFIG_ANDROID_LOGGER=y
+# CONFIG_LOGCAT_SIZE=256
+# CONFIG_FB_MSM_MDSS=y                # MDSS 显示，配合 87c7bac 补丁
+# CONFIG_FB_MSM_MDSS_WRITEBACK=y
+# CONFIG_MSM_IOMMU=y
+# CONFIG_MSM_IOMMU_V0=y
+# CONFIG_ZRAM=y / CONFIG_ZSMALLOC=y / CONFIG_SWAP=y
+# CONFIG_ANDROID_LOW_MEMORY_KILLER=y
+# CONFIG_AUDIT=y
+# CONFIG_ARCH_MSM8610=y
+# CONFIG_VMSPLIT_3G=y / CONFIG_PAGE_OFFSET=0xC0000000
+# CONFIG_NR_CPUS=4                    # 四核 Cortex-A7 (CPU part 0xc07)
+# CONFIG_HZ=100
+# CONFIG_PREEMPT=y
+# CONFIG_HIGHMEM=y
+# CONFIG_DEBUG_INFO=y / CONFIG_KALLSYMS_ALL=y   # 有符号，便于调试
+
+# ============================================================================
+# [说明] CONFIG_ANDROID_BINDER_IPC_32BIT —— 本机不适用，**不要去找它**
+#
+#   核查结论（详见 C8816D-内核补丁与配置清单.md §2.5）：
+#   - 本内核树 drivers/staging/android/Kconfig 中**不存在**该选项
+#   - 本树 binder.h 为旧式指针实现（flat_binder_object 用 void*/unsigned long，
+#     BINDER_CURRENT_PROTOCOL_VERSION = 7）
+#   - 该选项是为「64 位内核 + 32 位 compat 进程」选择 u32 结构体布局而引入
+#     （LKML 2014-02 "Binder ABI updates for 64bit systems"）
+#   - C8816D 为 **32 位内核 + 32 位 userspace**，指针宽度天然一致 → 不适用
+#
+#   若将来改跑 64 位内核，才需重新评估此项。
+# ============================================================================

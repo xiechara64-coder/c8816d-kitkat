@@ -1,0 +1,123 @@
+#
+# system.prop for C8816D (msm8610, 电信 CDMA)
+# 基线：上游 moetayuko/android_device_huawei_c8816@cm-11.0 的 system.prop
+# 其中 RIL / 存储 / 网络相关项已与 C8816D 真机 getprop 逐项核对一致。
+#
+
+# ---- RIL（与真机一致：/vendor/lib/libril-qc-qmi-1.so, -d /dev/smd0）----
+rild.libpath=/vendor/lib/libril-qc-qmi-1.so
+rild.libargs=-d /dev/smd0
+persist.rild.nitz_plmn=
+persist.rild.nitz_long_ons_0=
+persist.rild.nitz_long_ons_1=
+persist.rild.nitz_long_ons_2=
+persist.rild.nitz_long_ons_3=
+persist.rild.nitz_short_ons_0=
+persist.rild.nitz_short_ons_1=
+persist.rild.nitz_short_ons_2=
+persist.rild.nitz_short_ons_3=
+ril.subscription.types=NV,RUIM
+DEVICE_PROVISIONED=1
+persist.radio.msgtunnel.start=false
+persist.radio.atfwd.start=false
+# 电信：默认网络类型 4（与真机 ro.telephony.default_network=4 一致）
+# 上游此处为注释掉的 =5，本机实测为 4，故采用 4
+ro.telephony.default_network=4
+telephony.lteOnCdmaDevice=0
+ro.cdma.home.operator.numeric=46003
+ro.config.dsds_mode=cdma_gsm
+persist.radio.multisim.config=dsds
+
+# ---- CNE (Connectivity Engine) ----
+persist.cne.feature=4
+persist.cne.override.memlimit=1
+
+# ---- display / hwui ----
+# C8816 的 MDSS 无 overlay（见 AnClark commit 87c7bac），强制 fb 路径
+debug.sf.fb_always_on=1
+debug.composition.type=dyn
+debug.gralloc.map_fb_memory=0
+debug.hwc.dynThreshold=1.5
+dalvik.vm.heapsize=36m
+dev.pm.dyn_samplingrate=1
+
+# ---- media ----
+ro.hdmi.enable=true
+tunnel.decode=false
+# 8x10 不支持 tunnel av playback
+tunnel.audiovideo.decode=false
+lpa.decode=true
+lpa.use-stagefright=true
+
+media.stagefright.enable-player=true
+media.stagefright.enable-http=true
+media.stagefright.enable-aac=true
+media.stagefright.enable-qcp=true
+media.stagefright.enable-fma2dp=true
+media.stagefright.enable-scan=true
+mmp.enable.3g2=true
+media.aac_51_output_enabled=true
+mm.enable.qcom_parser=38655
+
+vidc.debug.level=1
+
+# ---- widevine ----
+persist.gralloc.cp.level3=1
+
+# ---- data modules ----
+ro.use_data_netmgrd=true
+
+# ---- time services ----
+persist.timed.enable=true
+
+# ---- opengles ----
+# 196608 = 0x30000 -> 报告版本 3
+# TODO 集成时用 `adb shell getprop ro.opengles.version` 复核
+ro.opengles.version=196608
+
+# ---- 存储：双 SD ----
+persist.fuse_sdcard=false
+persist.sys.main_storage=internal_sd
+ro.config.hw_sd_swith=true
+ro.external.sd.path=/storage/sdcard1
+
+# ---- cdrom ----
+persist.service.cdrom.enable=1
+
+# ---- USB 默认配置 ----
+persist.sys.usb.config=diag,serial_smd,serial_tty,rmnet_bam,mass_storage,adb
+
+# ---- snapdragon audio ----
+ro.qc.sdk.audio.ssr=false
+ro.qc.sdk.audio.fluencetype=none
+
+# ---- 后台应用上限 ----
+ro.sys.fw.bg_apps_limit=20
+
+# ---- cabl ----
+ro.qualcomm.cabl=1
+
+# ---- Fast Dormancy ----
+persist.env.fastdorm.enabled=true
+
+# ---- restore modem_pref ----
+persist.radio.restore_mode_pref=1
+
+# ---- UMS dirty ratio ----
+ro.sys.umsdirtyratio=20
+
+# ---- NFC DT ----
+ro.nfc.port=I2C
+
+# ---- DASH video streaming ----
+persist.dash.max.rep.resolution=1280*720
+persist.dash.max.rep.bandwidth=4000000
+persist.dash.avsync.window.msec=100
+
+tunnel.audio.encode = false
+
+# ---- PPPOE ----
+ro.config.pppoe_enable=1
+
+# ---- Audio ResourceManager ----
+rm.audio.exceptions = true

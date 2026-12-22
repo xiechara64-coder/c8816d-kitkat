@@ -1,0 +1,62 @@
+## This file contains the different modes and permissions of Huawei Debug
+##
+
+on boot
+
+# Enable SSR for independent subsystems
+    setprop persist.sys.ssr.restart_level 3
+
+on property:ro.runmode=factory
+    setprop persist.sys.huawei.debug.on 1
+
+# Start debug services only if persist.sys.huawei.debug.on is set to 1
+on property:persist.sys.huawei.debug.on=1
+    start applogcat
+    start kmsglogcat
+    start radiologcat
+    start sleeplogcat
+    setprop persist.sys.chargelog sdcard
+    start chargelog
+
+# Stop debug services if persist.sys.huawei.debug.on is set to 0
+on property:persist.sys.huawei.debug.on=0
+    stop applogcat
+    stop kmsglogcat
+    stop radiologcat 
+    stop sleeplogcat
+    setprop persist.sys.chargelog off
+    stop chargelog
+
+# ssr_ramdump is triggered by projectmenu or setprop
+service ssr_ramdump /system/bin/subsystem_ramdump 1 0
+    disabled
+
+# applogcat is triggered by projectmenu or setprop
+service applogcat /system/bin/logcat -v threadtime -r 2048 -n 16 -f /sdcard/bugreports/applogcat-log
+    disabled
+
+# kmsglogcat is triggered by projectmenu or setprop
+service kmsglogcat /system/bin/kmsgcat -r 1024 -n 16 -f /sdcard/bugreports/kmsgcat-log
+    disabled
+
+# radiologcat is used for get radio log
+service radiologcat /system/bin/logcat -v threadtime -b radio -r 1024 -n 16 -f /sdcard/bugreports/radiologcat-log
+    disabled
+
+# sleeplogcat is triggered by projectmenu or setprop
+service sleeplogcat /system/bin/sleeplogcat -t 1 -p /sdcard/sleeplog/powerlog/ -f /sdcard/sleeplog/pwrlog.cfg
+    disabled
+    root sleeplogcat
+
+service hw_reset_detect /system/bin/hw_reset_detect
+    class main
+    user root
+    oneshot
+    disabled
+
+on property:sys.time.inited=1
+    start hw_reset_detect
+
+# modemlogcat is triggered by projectmenu or setprop used for save log in SD card
+service modemlogcat /system/bin/diag_mdlog -f /sdcard/diag_logs/Diag.cfg -o /sdcard/diag_logs/
+    disabled

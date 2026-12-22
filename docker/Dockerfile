@@ -2,7 +2,9 @@
 #
 # 用 Ubuntu 14.04 是因为 CM-11.0 需要 JDK 7 / GCC 4.8 / Python 2.7；
 # 现代 Ubuntu runner 的 JDK 25 / GCC 13 编不了这个年代的内核/框架。
-# Trusty 已 EOL，apt 源需要切到 old-releases.ubuntu.com。
+# 实测（2026-12-22）：old-releases.ubuntu.com 上已经没有 trusty 套件（全 404），
+# 但 archive.ubuntu.com 仍完整提供 trusty / trusty-updates。
+# 所以显式写入 archive.ubuntu.com 的源，不依赖基础镜像里被改成 old-releases 的默认配置。
 
 FROM ubuntu:14.04
 
@@ -10,11 +12,12 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C
 ENV LC_ALL=C
 
-RUN sed -i -e 's|http://archive.ubuntu.com/ubuntu/|http://old-releases.ubuntu.com/ubuntu/|g' \
-           -e 's|http://security.ubuntu.com/ubuntu/|http://old-releases.ubuntu.com/ubuntu/|g' \
-           -e 's|http://ports.ubuntu.com/ubuntu-ports/|http://old-releases.ubuntu.com/ubuntu/|g' \
-           /etc/apt/sources.list && \
-    cat /etc/apt/sources.list | head -5 && \
+RUN printf '%s\n' \
+      'deb http://archive.ubuntu.com/ubuntu/ trusty main restricted universe multiverse' \
+      'deb http://archive.ubuntu.com/ubuntu/ trusty-updates main restricted universe multiverse' \
+      > /etc/apt/sources.list && \
+    rm -f /etc/apt/sources.list.d/*.list 2>/dev/null || true && \
+    cat /etc/apt/sources.list && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
         openjdk-7-jdk \

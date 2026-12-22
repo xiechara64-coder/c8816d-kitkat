@@ -102,7 +102,10 @@ TARGET_RECOVERY_FSTAB := device/huawei/c8816d/ramdisk/fstab.qcom
 BOARD_USE_CUSTOM_RECOVERY_FONT := \"fontcn28_15x40.h\"
 DEVICE_RESOLUTION := 540x960
 TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
-TARGET_RECOVERY_INITRC := device/huawei/c8816d/recovery/init.rc
+# TARGET_RECOVERY_INITRC is intentionally not set: the skeleton never shipped
+# a device-specific recovery/init.rc. CM-11 will fall back to
+# bootable/recovery/etc/init.rc. (Recovery image is not our current target.)
+#TARGET_RECOVERY_INITRC := device/huawei/c8816d/recovery/init.rc
 TARGET_USE_CUSTOM_LUN_FILE_PATH := "/sys/devices/platform/msm_hsusb/gadget/lun%d/file"
 BOARD_VOLD_DISC_HAS_MULTIPLE_MAJORS := true
 TARGET_RECOVERY_LCD_BACKLIGHT_PATH := \"/sys/class/leds/lcd-backlight/brightness\"

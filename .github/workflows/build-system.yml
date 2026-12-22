@@ -1,0 +1,131 @@
+name: build-system
+
+# 在 GitHub-hosted runner (4 vCPU / 16 GB RAM) 上构建 C8816D 的 CM-11.0 system.img。
+# 手动触发。耗时较长（预计 1-3 小时）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-system-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout device tree repo
+        uses: actions/checkout@v4
+
+      - name: '1) Free disk space'
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/share/swift /opt/microsoft \
+                      /usr/local/share/powershell /usr/share/miniconda /usr/share/gradle \
+                      /usr/local/share/azure-cli /usr/lib/google-cloud-sdk /usr/lib/jvm \
+                      /usr/share/az_* 2>/dev/null || true
+          sudo apt-get clean
+          docker system prune -af --volumes || true
+          sudo swapoff -a 2>/dev/null || true
+          sudo rm -f /mnt/swapfile 2>/dev/null || true
+          df -h / | tail -1
+
+      - name: '2) Build ubuntu:14.04 toolchain image'
+        run: |
+          docker build -t c8816d-build:latest -f docker/Dockerfile docker
+          docker run --rm c8816d-build:latest bash -c 'java -version 2>&1 | head -1; gcc --version | head -1; python --version'
+
+      - name: '3) Install repo tool'
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$HOME/bin/repo"
+          chmod a+x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+          "$HOME/bin/repo" --version || true
+
+      - name: '4) repo init + sync cm-11.0 (shallow)'
+        run: |
+          set -e
+          git config --global user.email "ci@example.invalid"
+          git config --global user.name "c8816d-ci"
+          mkdir -p "$HOME/android"
+          cd "$HOME/android"
+          "$HOME/bin/repo" init --depth=1 --no-clone-bundle --no-tags \
+            -u https://github.com/CyanogenMod/android.git -b cm-11.0
+          "$HOME/bin/repo" sync -c -j4 --no-clone-bundle --no-tags --force-sync
+          echo "=== synced ==="
+          du -sh "$HOME/android"
+
+      - name: '5) Install device/vendor trees + fetch proprietary blobs'
+        run: |
+          set -e
+          SRC="$HOME/android"
+          mkdir -p "$SRC/device/huawei" "$SRC/vendor/huawei"
+          cp -a "$GITHUB_WORKSPACE/device/huawei/c8816d" "$SRC/device/huawei/"
+          cp -a "$GITHUB_WORKSPACE/vendor/huawei/c8816d" "$SRC/vendor/huawei/"
+
+          # 上游 vendor blob 仓库（Project-Satori 的 C8816 4.4 vendor 树），
+          # 只在 CI 运行期间拉取，不放进公开仓库。
+          git clone --depth 1 https://github.com/Project-Satori/android_vendor_huawei_c8816.git "$HOME/upstream-vendor"
+          mkdir -p "$SRC/vendor/huawei/c8816d/proprietary"
+          cp -a "$HOME/upstream-vendor/proprietary/." "$SRC/vendor/huawei/c8816d/proprietary/"
+
+          # 上游 vendor Android.mk 用 TARGET_DEVICE=c8816 做 guard；
+          # 我们产品名是 c8816d，需要改成 c8816d 才能匹配。
+          grep -rl 'TARGET_DEVICE),c8816)' "$SRC/vendor/huawei/c8816d/proprietary" 2>/dev/null \
+            | xargs -r sed -i 's/TARGET_DEVICE),c8816)/TARGET_DEVICE),c8816d)/g' || true
+
+          echo "=== vendor tree ==="
+          ls "$SRC/vendor/huawei/c8816d"
+          du -sh "$SRC/vendor/huawei/c8816d/proprietary"
+
+      - name: '6) Build system.img inside ubuntu:14.04 container'
+        id: build
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v "$HOME/android:/src" \
+            -v "$GITHUB_WORKSPACE:/work:ro" \
+            -w /src \
+            c8816d-build:latest \
+            bash /work/scripts/build-inside-docker.sh
+          echo "docker_rc=$?"
+
+      - name: '7) Report artifacts and tail log'
+        if: always()
+        run: |
+          echo "=== disk ==="
+          df -h / | tail -1
+          echo "=== out dir ==="
+          ls -lh "$HOME/android/out/target/product/c8816d/" 2>/dev/null | head -30 || true
+          echo "=== build log (tail) ==="
+          tail -80 "$HOME/android/build-system.log" 2>/dev/null || echo "no build-system.log"
+          echo "=== build log size ==="
+          wc -l "$HOME/android/build-system.log" 2>/dev/null || true
+
+      - name: '8) Upload build log'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-system-log-${{ github.run_id }}
+          path: |
+            /home/runner/android/build-system.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: '9) Upload system.img (if built)'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c8816d-system-${{ github.run_id }}
+          path: |
+            /home/runner/android/out/target/product/c8816d/system.img
+            /home/runner/android/out/target/product/c8816d/system/*.img
+            /home/runner/android/out/target/product/c8816d/ramdisk.img
+          if-no-files-found: ignore
+          retention-days: 14

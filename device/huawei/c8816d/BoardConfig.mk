@@ -70,6 +70,13 @@ BOARD_RAMDISK_OFFSET     := 0x02000000
 #  分区尺寸（C8816D 实测）
 #  口径：1 block = 1024 B（/proc/partitions）
 # ============================================================================
+# CM-11: 必须显式声明 ext4，否则 INTERNAL_USERIMAGES_USE_EXT 未定义，
+# 会用 mkyaffs2image 生成 yaffs2 镜像（首轮 CI 日志已证实）。
+# C8816D 是 eMMC，/system /data 必须 ext4。
+TARGET_USERIMAGES_USE_EXT4 := true
+BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := ext4
+
 # 12 MB   (mmcblk0p18, 12288 blocks)
 BOARD_BOOTIMAGE_PARTITION_SIZE      := 0x00C00000
 # 16 MB   (mmcblk0p19, 16384 blocks)  ← 注意：现役 recovery 已 100% 写满

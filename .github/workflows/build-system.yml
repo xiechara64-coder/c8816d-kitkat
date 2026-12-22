@@ -95,6 +95,10 @@ jobs:
             c8816d-build:latest \
             bash /work/scripts/build-inside-docker.sh
           echo "docker_rc=$?" | tee "$HOME/android/docker-rc.txt"
+          # docker 在容器内以 root 创建产物，system.img 权限为 600(root)；
+          # GitHub runner 用户读不了 → upload-artifact 报 EACCES。
+          sudo chmod -R a+rX "$HOME/android/out/target/product/c8816d" 2>/dev/null || true
+          sudo chmod a+r "$HOME/android/build-system.log" 2>/dev/null || true
 
       - name: '7) Report artifacts and tail log'
         if: always()

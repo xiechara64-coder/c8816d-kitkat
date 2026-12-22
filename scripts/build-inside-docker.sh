@@ -42,6 +42,12 @@ source build/envsetup.sh
 echo "== lunch cm_c8816d-userdebug =="
 lunch cm_c8816d-userdebug
 
+# TARGET_PREBUILT_KERNEL 走的是 kernel.mk 的 deprecated prebuilt 分支，
+# 不会生成 KERNEL_OBJ/usr。而 libminui 等模块的 Android.mk 把它列为
+# LOCAL_ADDITIONAL_DEPENDENCIES 并把 usr/include 放进 include 路径。
+# 先创建这个目录，满足 make 依赖；若后续编译发现确实缺内核头，再补 headers_install。
+mkdir -p out/target/product/c8816d/obj/KERNEL_OBJ/usr/include
+
 echo "== make -j4 systemimage =="
 set -o pipefail
 make -j4 systemimage 2>&1 | tee /src/build-system.log

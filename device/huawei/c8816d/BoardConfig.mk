@@ -48,8 +48,13 @@ TARGET_CPU_VARIANT := krait
 TARGET_CPU_SMP := true
 ARCH_ARM_HAVE_TLS_REGISTER := true
 
-# ---- 存疑项：C8816 的 MDSS 无 overlay，集成时实测决定 --------------
-TARGET_USES_QCOM_BSP := true
+# ---- TARGET_USES_QCOM_BSP = false（由 CI 编译证据确定）------------------
+# 原值 true 会让 frameworks/native/libs/gui 去 include
+#   hardware/qcom/display/msm8610/libgralloc/gralloc_priv.h
+# 但 CM-11.0 的 hardware/qcom/display 只有 msm8226/msm8960/msm8974，没有 msm8610。
+# 实测编译报错: frameworks/native/libs/gui/Surface.cpp:38: fatal error:
+#               gralloc_priv.h: No such file or directory
+TARGET_USES_QCOM_BSP := false
 
 TARGET_BOOTLOADER_BOARD_NAME := c8816d
 
@@ -114,8 +119,7 @@ BOARD_RECOVERY_SWIPE := true
 # ============================================================================
 #  TODO / 待实测确认项（不要当作已解决）
 # ============================================================================
-# 1) TARGET_USES_QCOM_BSP —— 见上方注释。C8816 无 MDSS overlay，
-#    很可能必须设为 false 才能让 HWC/HWUI 正常工作。
+# 1) TARGET_USES_QCOM_BSP —— 已由 CI 编译证据确定为 false（见上方说明）。
 # 2) 相机 HAL 版本：本机为 mm-qcamera-daemon + camera.msm8610.so（4.3 接口）。
 #    4.4 的 vendor 树提供了独立构建的 camera.msm8610.so，
 #    其 DT_NEEDED 与本机现役完全相同（libmrc_cg_mfdenoise / libFaceDetection /

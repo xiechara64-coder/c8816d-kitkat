@@ -104,7 +104,9 @@ TARGET_PREBUILT_KERNEL := device/huawei/c8816d/kernel
 # ---- Recovery ----
 BOARD_HAS_NO_SELECT_BUTTON := true
 TARGET_RECOVERY_FSTAB := device/huawei/c8816d/ramdisk/fstab.qcom
-BOARD_USE_CUSTOM_RECOVERY_FONT := \"fontcn28_15x40.h\"
+# BOARD_USE_CUSTOM_RECOVERY_FONT was removed: the referenced fontcn28_15x40.h
+# was never shipped in this skeleton and would break libminui compilation.
+# Using CM-11's default recovery font instead.
 DEVICE_RESOLUTION := 540x960
 TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
 # TARGET_RECOVERY_INITRC is intentionally not set: the skeleton never shipped

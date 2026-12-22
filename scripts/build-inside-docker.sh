@@ -1,7 +1,9 @@
 #!/bin/bash
 # 在 ubuntu:14.04 容器内执行（由 .github/workflows/build-system.yml 调用）
 # 工作目录: /src   —— CM-11.0 源码树（已放好 device/vendor）
-set -uo pipefail
+# 注意：不能开 `set -u`。CM-11.0 的 build/envsetup.sh 在 bash 4.3 里会引用
+# 尚未赋值的数组 LUNCH_MENU_CHOICES[@]，开 nounset 会直接报 unbound variable。
+set -o pipefail
 
 echo "=============================================================="
 echo " C8816D CM-11.0 (Android 4.4.4) system build"

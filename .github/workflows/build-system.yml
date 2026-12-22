@@ -94,7 +94,7 @@ jobs:
             -w /src \
             c8816d-build:latest \
             bash /work/scripts/build-inside-docker.sh
-          echo "docker_rc=$?"
+          echo "docker_rc=$?" | tee "$HOME/android/docker-rc.txt"
 
       - name: '7) Report artifacts and tail log'
         if: always()
@@ -129,3 +129,11 @@ jobs:
             /home/runner/android/out/target/product/c8816d/ramdisk.img
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: '10) Gate: fail the job unless system.img exists'
+        if: always()
+        run: |
+          echo "=== docker-rc.txt ==="
+          cat "$HOME/android/docker-rc.txt" 2>/dev/null || true
+          test -s "$HOME/android/out/target/product/c8816d/system.img"
+          echo "system.img present"

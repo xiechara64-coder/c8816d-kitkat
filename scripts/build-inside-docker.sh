@@ -21,6 +21,18 @@ echo "JAVA_HOME=$JAVA_HOME"
 
 cd /src
 
+# CM-11.0 的 vendor/cm 里有个 get-prebuilts 步骤，用来下载 Term.apk（终端模拟器）。
+# 它原来的地址 jackpal.github.com 已经不通；GitHub Pages 的 jackpal.github.io
+# 仍然可用（实测 200，564,672 B，是真正的 APK）。这里替代它。
+if [ ! -s vendor/cm/proprietary/Term.apk ]; then
+  echo "== fetching Term.apk (vendor/cm get-prebuilts substitute) =="
+  mkdir -p vendor/cm/proprietary
+  curl -fsSL --retry 3 -o vendor/cm/proprietary/Term.apk \
+    https://jackpal.github.io/Android-Terminal-Emulator/downloads/Term.apk
+  unzip -o -q -d vendor/cm/proprietary vendor/cm/proprietary/Term.apk 'lib/*'
+fi
+ls -l vendor/cm/proprietary/Term.apk
+
 export LC_ALL=C
 export TZ=UTC
 

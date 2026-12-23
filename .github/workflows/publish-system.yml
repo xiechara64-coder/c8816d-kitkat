@@ -1,0 +1,45 @@
+name: publish-system
+
+# 把 run 51226599129 的完整 system.img artifact 发布成 GitHub Release asset，
+# 便于经由 gh-proxy 镜像下载到本机（直接下载 artifact 太慢）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download existing system artifact from run 51226599129
+        uses: actions/download-artifact@v4
+        with:
+          name: c8816d-system-51226599129
+          run-id: 51226599129
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: in
+
+      - name: Inspect
+        run: |
+          ls -lh in
+          file in/system.img || true
+          sha256sum in/system.img || true
+          python3 - <<'PY'
+          import struct
+          d=open('in/system.img','rb').read(64)
+          print('first 4:', d[:4].hex(), 'magic: 0x%08X' % struct.unpack_from('<I',d,0)[0])
+          PY
+
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release delete cm11-system-51226599129 --yes --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create cm11-system-51226599129 in/system.img \
+            -R "$GITHUB_REPOSITORY" \
+            --title "C8816D CM-11.0 system.img (run 51226599129)" \
+            --notes "C8816D CM-11.0 (Android 4.4.4) system.img from Actions run 51226599129. Sparse ext4, 1 GiB raw. This is a release asset convenience copy of the artifact c8816d-system-51226599129."
+          gh release view cm11-system-51226599129 -R "$GITHUB_REPOSITORY" --json url,assets

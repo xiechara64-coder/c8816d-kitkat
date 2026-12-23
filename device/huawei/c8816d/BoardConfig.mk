@@ -48,13 +48,17 @@ TARGET_CPU_VARIANT := krait
 TARGET_CPU_SMP := true
 ARCH_ARM_HAVE_TLS_REGISTER := true
 
-# ---- TARGET_USES_QCOM_BSP = false（由 CI 编译证据确定）------------------
-# 原值 true 会让 frameworks/native/libs/gui 去 include
-#   hardware/qcom/display/msm8610/libgralloc/gralloc_priv.h
-# 但 CM-11.0 的 hardware/qcom/display 只有 msm8226/msm8960/msm8974，没有 msm8610。
-# 实测编译报错: frameworks/native/libs/gui/Surface.cpp:38: fatal error:
-#               gralloc_priv.h: No such file or directory
-TARGET_USES_QCOM_BSP := false
+# ---- QCOM BSP / display HAL (2026-12-23, caf-new) --------------------------
+# CM-11.0 默认的 hardware/qcom/display 只有 msm8226/msm8960/msm8974 目录，
+# 没有 msm8610；早先为了编译通过把 TARGET_USES_QCOM_BSP 设成 false，结果
+# system.img 只有 gralloc.default.so / libGLES_android.so —— 真机启动时
+# SurfaceFlinger 报 "couldn't find an OpenGL ES implementation" 并崩溃。
+# CM 还有一个 hardware/qcom/display-caf-new 仓库 (cm-11.0 分支)，它的
+# common.mk 明确列了 msm8610 支持；CM build 的 qcom_target.mk 会把
+# TARGET_QCOM_DISPLAY_VARIANT := caf-new 映射到 hardware/qcom/display-caf-new。
+# CI 的 repo sync 默认 manifest 不含该 repo，workflow 里会额外 clone。
+TARGET_USES_QCOM_BSP := true
+TARGET_QCOM_DISPLAY_VARIANT := caf-new
 
 TARGET_BOOTLOADER_BOARD_NAME := c8816d
 

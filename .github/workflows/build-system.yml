@@ -65,6 +65,13 @@ jobs:
         run: |
           set -e
           SRC="$HOME/android"
+          # msm8610 gralloc/hwcomposer 来源：CM display-caf-new（cm-11.0）。
+          # CM-11 manifest 里只有 display / display-caf，没有 caf-new；
+          # BoardConfig 的 TARGET_QCOM_DISPLAY_VARIANT := caf-new 会通过
+          # qcom_target.mk 把 project-path-for(qcom-display) 指向这里。
+          git clone --depth 1 -b cm-11.0 \
+            https://github.com/CyanogenMod/android_hardware_qcom_display-caf-new.git \
+            "$SRC/hardware/qcom/display-caf-new"
           mkdir -p "$SRC/device/huawei" "$SRC/vendor/huawei"
           cp -a "$GITHUB_WORKSPACE/device/huawei/c8816d" "$SRC/device/huawei/"
           cp -a "$GITHUB_WORKSPACE/vendor/huawei/c8816d" "$SRC/vendor/huawei/"

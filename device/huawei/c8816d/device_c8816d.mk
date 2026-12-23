@@ -15,6 +15,12 @@
 
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/languages_full.mk)
+# AOSP base-chain: full_base_telephony -> aosp_base -> full_base -> generic_no_telephony
+# -> core -> core_base -> core_minimal -> base -> embedded.mk.
+# CM-11 vendor/cm/config/common.mk does NOT inherit these. Without it
+# PRODUCT_PACKAGES is missing embedded.mk's init.rc / init.environ.rc and the
+# generated ramdisk.img is incomplete (observed: 16 entries, no init.rc).
+$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
 # The gps config appropriate for this device
 $(call inherit-product, device/common/gps/gps_us_supl.mk)

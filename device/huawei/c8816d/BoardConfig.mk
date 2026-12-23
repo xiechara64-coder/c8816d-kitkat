@@ -65,6 +65,10 @@ BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_KERNEL_TAGS_OFFSET := 0x01E00000
 BOARD_RAMDISK_OFFSET     := 0x02000000
+# CM-11 build/core/Makefile 不读 BOARD_KERNEL_TAGS_OFFSET / BOARD_RAMDISK_OFFSET
+# （上一轮 CI 的 boot.img 头部实测仍是 mkbootimg 默认值 0x01000000 / 0x00000100）。
+# 必须通过 BOARD_MKBOOTIMG_ARGS 明确传 offset（原厂: ramdisk 0x02000000, tags 0x01E00000）。
+BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x02000000 --tags_offset 0x01E00000
 
 # ============================================================================
 #  分区尺寸（C8816D 实测）

@@ -43,10 +43,16 @@ echo "== lunch cm_c8816d-userdebug =="
 lunch cm_c8816d-userdebug
 
 # TARGET_PREBUILT_KERNEL 走的是 kernel.mk 的 deprecated prebuilt 分支，
-# 不会生成 KERNEL_OBJ/usr。而 libminui 等模块的 Android.mk 把它列为
-# LOCAL_ADDITIONAL_DEPENDENCIES 并把 usr/include 放进 include 路径。
-# 先创建这个目录，满足 make 依赖；若后续编译发现确实缺内核头，再补 headers_install。
-mkdir -p out/target/product/c8816d/obj/KERNEL_OBJ/usr/include
+# 不会生成 KERNEL_OBJ/usr。而 libminui / external/iproute2 等模块的构建
+# 需要 KERNEL_OBJ/usr/include 里的内核 UAPI 头（空目录时 iproute2 的
+# tc_prio_qopt 会用主机旧头 → 'enable_flow' has no member）。
+# 这里解压由本地内核树 `make headers_install` 生成的 3.4.0 头文件包
+# (prebuilts/kernel-headers-3.4.0.tar.gz，810 个文件，含 include/ 顶层)。
+mkdir -p out/target/product/c8816d/obj/KERNEL_OBJ/usr
+tar xzf /work/prebuilts/kernel-headers-3.4.0.tar.gz -C out/target/product/c8816d/obj/KERNEL_OBJ/usr/
+ls out/target/product/c8816d/obj/KERNEL_OBJ/usr/include/linux/pkt_sched.h >/dev/null
+grep -q enable_flow out/target/product/c8816d/obj/KERNEL_OBJ/usr/include/linux/pkt_sched.h
+echo "kernel headers installed: $(find out/target/product/c8816d/obj/KERNEL_OBJ/usr/include -type f | wc -l) files"
 
 echo "== make -j4 systemimage =="
 set -o pipefail

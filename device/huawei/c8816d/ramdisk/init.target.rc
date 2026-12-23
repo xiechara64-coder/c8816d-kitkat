@@ -45,8 +45,11 @@
 #    1) [删除] import init.qcom.spec.switch.rc
 #       —— 该文件内容为 CMCC 定制（carrier_switcher 已被上游注释掉）与已废弃的
 #          backupAppData/recoverAppData 服务，CM 不需要。
-#    2) [删除] on fs 段的 mount_all fstab.qcom
-#       —— CM 的 init.rc 会自行 mount_all，重复挂载会冲突。
+#    2) [恢复] on fs 段的 mount_all fstab.qcom
+#       —— 上一版误删（以为 CM 的 init.rc 会调用 mount_all）。2026-12-23 真机
+#          fastboot boot 实测：CM-11 的 init.rc 不调用 mount_all，删除后 /system
+#          /data /cache 全没挂载，卡在 HUAWEI 第一屏；恢复后 system 正常挂载并
+#          启动到锁屏（旧 4.3 system）。已回滚为原厂那行。
 #    3) [删除] on boot 段的 start test_diag
 #       —— 设备实测 /system/bin/test_diag **不存在**，该行无效。
 #    4) [删除] on boot 段的 insmod /system/lib/modules/adsprpc.ko
@@ -83,7 +86,9 @@ on early-fs
     symlink /storage/sdcard0 /mnt/sdcard
 
 on fs
-    # [改动 2] 已移除 mount_all fstab.qcom —— 由 CM 的 init.rc 负责
+    # 2026-12-23: RESTORED. CM-11 init.rc does NOT call mount_all; removing this
+    # left /system /data /cache unmounted and hung at the HUAWEI splash.
+    mount_all fstab.qcom
 
     # Keeping following partitions outside fstab file. As user may not have
     # these partition flashed on the device. Failure to mount any partition in fstab file

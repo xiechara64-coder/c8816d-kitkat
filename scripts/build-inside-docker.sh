@@ -52,8 +52,18 @@ echo "== make -j4 systemimage =="
 set -o pipefail
 make -j4 systemimage 2>&1 | tee /src/build-system.log
 RC=${PIPESTATUS[0]}
+
+# 只 make systemimage 不会构建 rootdir 的默认模块 (init.rc / init.environ.rc /
+# init.carrier.rc)，产出的 ramdisk.img 是不完整的（实测只有 16 个条目，没有 init.rc）。
+# 追加 make bootimage 让 rootdir 模块被安装，得到完整 ramdisk.img 和标准 boot.img。
+if [ $RC -eq 0 ]; then
+  echo "== make -j4 bootimage =="
+  make -j4 bootimage 2>&1 | tee -a /src/build-system.log
+  RC=${PIPESTATUS[0]}
+fi
+
 echo "build_rc=$RC"
 
 echo "== artifacts =="
-ls -lh out/target/product/c8816d/ 2>/dev/null | head -20 || true
+ls -lh out/target/product/c8816d/ 2>/dev/null | head -30 || true
 exit $RC

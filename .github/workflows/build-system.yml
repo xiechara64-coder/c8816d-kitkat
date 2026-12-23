@@ -134,10 +134,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: '10) Gate: fail the job unless system.img exists'
+      - name: '9b) Upload boot.img + complete ramdisk (if built)'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c8816d-boot-${{ github.run_id }}
+          path: |
+            /home/runner/android/out/target/product/c8816d/boot.img
+            /home/runner/android/out/target/product/c8816d/ramdisk.img
+            /home/runner/android/out/target/product/c8816d/recovery.img
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: '10) Gate: fail the job unless system.img and boot.img exist'
         if: always()
         run: |
           echo "=== docker-rc.txt ==="
           cat "$HOME/android/docker-rc.txt" 2>/dev/null || true
           test -s "$HOME/android/out/target/product/c8816d/system.img"
-          echo "system.img present"
+          test -s "$HOME/android/out/target/product/c8816d/boot.img"
+          echo "system.img and boot.img present"

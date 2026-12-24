@@ -1,9 +1,18 @@
 name: publish-system
 
-# 把 run 51226599129 的完整 system.img artifact 发布成 GitHub Release asset，
+# 把某个成功 build-system run 的 system.img artifact 发布成 GitHub Release asset，
 # 便于经由 gh-proxy 镜像下载到本机（直接下载 artifact 太慢）。
 on:
   workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'build-system run id (e.g. 51601695390)'
+        required: true
+        default: '51601695390'
+      release_tag:
+        description: 'release tag'
+        required: true
+        default: 'cm11-system-51601695390'
 
 permissions:
   contents: write
@@ -13,11 +22,11 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Download existing system artifact from run 51226599129
+      - name: Download existing system artifact
         uses: actions/download-artifact@v4
         with:
-          name: c8816d-system-51226599129
-          run-id: 51226599129
+          name: c8816d-system-${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: in
 
@@ -35,11 +44,13 @@ jobs:
       - name: Publish release asset
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          REL_TAG: ${{ inputs.release_tag }}
         run: |
           set -e
-          gh release delete cm11-system-51226599129 --yes --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
-          gh release create cm11-system-51226599129 in/system.img \
+          gh release delete "$REL_TAG" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$REL_TAG" in/system.img \
             -R "$GITHUB_REPOSITORY" \
-            --title "C8816D CM-11.0 system.img (run 51226599129)" \
-            --notes "C8816D CM-11.0 (Android 4.4.4) system.img from Actions run 51226599129. Sparse ext4, 1 GiB raw. This is a release asset convenience copy of the artifact c8816d-system-51226599129."
-          gh release view cm11-system-51226599129 -R "$GITHUB_REPOSITORY" --json url,assets
+            --title "C8816D CM-11.0 system.img (run $RUN_ID)" \
+            --notes "C8816D CM-11.0 (Android 4.4.4) system.img from Actions run $RUN_ID. Convenience copy of artifact c8816d-system-$RUN_ID."
+          gh release view "$REL_TAG" -R "$GITHUB_REPOSITORY" --json url,assets

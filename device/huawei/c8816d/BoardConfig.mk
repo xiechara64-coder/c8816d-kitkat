@@ -137,7 +137,9 @@ BOARD_RECOVERY_SWIPE := true
 # ============================================================================
 #  TODO / 待实测确认项（不要当作已解决）
 # ============================================================================
-# 1) TARGET_USES_QCOM_BSP —— 已由 CI 编译证据确定为 false（见上方说明）。
+# 1) TARGET_USES_QCOM_BSP := true + TARGET_QCOM_DISPLAY_VARIANT := caf-new
+#    (2026-12-24: headers synced to running JB 3.4.0 kernel; display-caf-new
+#    patched for missing MSMFB_OVERLAY_PREPARE / pipe_type / retire_fen_fd).
 # 2) 相机 HAL 版本：本机为 mm-qcamera-daemon + camera.msm8610.so（4.3 接口）。
 #    4.4 的 vendor 树提供了独立构建的 camera.msm8610.so，
 #    其 DT_NEEDED 与本机现役完全相同（libmrc_cg_mfdenoise / libFaceDetection /

@@ -89,7 +89,23 @@ PRODUCT_COPY_FILES += \
 # ---- 媒体编解码配置 ----
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/media_codecs.xml:system/etc/media_codecs.xml \
-    $(LOCAL_PATH)/configs/media_profiles.xml:system/etc/media_profiles.xml
+    $(LOCAL_PATH)/configs/media_profiles.xml:system/etc/media_profiles.xml \
+    $(LOCAL_PATH)/configs/egl.cfg:system/lib/egl/egl.cfg
+
+# ---- Display HAL (hardware/qcom/display-caf-new, MDP_V3_0_4 / msm8610) ----
+PRODUCT_PACKAGES += \
+    gralloc.msm8610 \
+    hwcomposer.msm8610 \
+    copybit.msm8610 \
+    memtrack.msm8610 \
+    lights.msm8610 \
+    libmemalloc \
+    liboverlay \
+    libqdutils \
+    libqdMetaData \
+    libqservice \
+    libexternal \
+    libvirtual
 
 # ---- RIL：属性与真机逐项一致 ----
 PRODUCT_PROPERTY_OVERRIDES += \

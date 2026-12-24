@@ -54,6 +54,9 @@ ls out/target/product/c8816d/obj/KERNEL_OBJ/usr/include/linux/pkt_sched.h >/dev/
 grep -q enable_flow out/target/product/c8816d/obj/KERNEL_OBJ/usr/include/linux/pkt_sched.h
 echo "kernel headers installed: $(find out/target/product/c8816d/obj/KERNEL_OBJ/usr/include -type f | wc -l) files"
 
+echo "== patch hardware/qcom/display-caf-new for JB 3.4.0 kernel headers =="
+python /work/scripts/patch-display-caf-new.py /src/hardware/qcom/display-caf-new || exit 1
+
 echo "== make -j4 systemimage =="
 set -o pipefail
 make -j4 systemimage 2>&1 | tee /src/build-system.log

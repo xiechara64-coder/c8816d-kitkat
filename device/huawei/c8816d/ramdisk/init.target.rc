@@ -88,6 +88,8 @@ on early-fs
 on fs
     # 2026-12-23: RESTORED. CM-11 init.rc does NOT call mount_all; removing this
     # left /system /data /cache unmounted and hung at the HUAWEI splash.
+    # 2026-12-25: CM-11 ramfs lacks /log mountpoint; fstab mounts /log (check).
+    mkdir /log 0771 system system
     mount_all fstab.qcom
 
     # Keeping following partitions outside fstab file. As user may not have

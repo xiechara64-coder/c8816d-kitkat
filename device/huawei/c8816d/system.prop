@@ -85,7 +85,7 @@ ro.external.sd.path=/storage/sdcard1
 persist.service.cdrom.enable=1
 
 # ---- USB 默认配置 ----
-persist.sys.usb.config=diag,serial_smd,serial_tty,rmnet_bam,mass_storage,adb
+persist.sys.usb.config=adb
 
 # ---- snapdragon audio ----
 ro.qc.sdk.audio.ssr=false

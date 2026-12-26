@@ -35,10 +35,14 @@ jobs:
       - name: Checkout device tree repo
         uses: actions/checkout@v4
 
-      - name: Set up Python 2.7 for kernel 3.4 scripts
-        uses: actions/setup-python@v5
-        with:
-          python-version: '2.7'
+      - name: Install Python 2.7 for kernel 3.4 scripts
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python2
+          /usr/bin/python2 --version
+          sudo ln -sf /usr/bin/python2 /usr/local/bin/python
+          python --version
 
       - name: Download kernel source / toolchain / boot inputs from release
         env:

@@ -1,0 +1,340 @@
+diff --git a/arch/arm/boot/compressed/Makefile b/arch/arm/boot/compressed/Makefile
+index bb267562..61fcdecf 100644
+--- a/arch/arm/boot/compressed/Makefile
++++ b/arch/arm/boot/compressed/Makefile
+@@ -190,6 +190,9 @@ $(obj)/piggy.$(suffix_y): $(obj)/../Image FORCE
+ 	$(call if_changed,$(suffix_y))
+ 
+ $(obj)/piggy.$(suffix_y).o:  $(obj)/piggy.$(suffix_y) FORCE
++	$(OBJCOPY) -I binary -O elf32-littlearm -B arm \
++		--rename-section .data=.piggydata,alloc,load,readonly,data,contents \
++		$< $@
+ 
+ CFLAGS_font.o := -Dstatic=
+ 
+diff --git a/arch/arm/boot/compressed/piggy.gzip.S b/arch/arm/boot/compressed/piggy.gzip.S
+deleted file mode 100644
+index a68adf91..00000000
+--- a/arch/arm/boot/compressed/piggy.gzip.S
++++ /dev/null
+@@ -1,6 +0,0 @@
+-	.section .piggydata,#alloc
+-	.globl	input_data
+-input_data:
+-	.incbin	"arch/arm/boot/compressed/piggy.gzip"
+-	.globl	input_data_end
+-input_data_end:
+diff --git a/arch/arm/boot/compressed/piggy.lzma.S b/arch/arm/boot/compressed/piggy.lzma.S
+deleted file mode 100644
+index d7e69cff..00000000
+--- a/arch/arm/boot/compressed/piggy.lzma.S
++++ /dev/null
+@@ -1,6 +0,0 @@
+-	.section .piggydata,#alloc
+-	.globl	input_data
+-input_data:
+-	.incbin	"arch/arm/boot/compressed/piggy.lzma"
+-	.globl	input_data_end
+-input_data_end:
+diff --git a/arch/arm/boot/compressed/piggy.lzo.S b/arch/arm/boot/compressed/piggy.lzo.S
+deleted file mode 100644
+index a425ad95..00000000
+--- a/arch/arm/boot/compressed/piggy.lzo.S
++++ /dev/null
+@@ -1,6 +0,0 @@
+-	.section .piggydata,#alloc
+-	.globl	input_data
+-input_data:
+-	.incbin	"arch/arm/boot/compressed/piggy.lzo"
+-	.globl	input_data_end
+-input_data_end:
+diff --git a/arch/arm/boot/compressed/piggy.xzkern.S b/arch/arm/boot/compressed/piggy.xzkern.S
+deleted file mode 100644
+index 5703f300..00000000
+--- a/arch/arm/boot/compressed/piggy.xzkern.S
++++ /dev/null
+@@ -1,6 +0,0 @@
+-	.section .piggydata,#alloc
+-	.globl	input_data
+-input_data:
+-	.incbin	"arch/arm/boot/compressed/piggy.xzkern"
+-	.globl	input_data_end
+-input_data_end:
+diff --git a/arch/arm/boot/compressed/vmlinux.lds.in b/arch/arm/boot/compressed/vmlinux.lds.in
+index 4919f2ac..ec3b78fb 100644
+--- a/arch/arm/boot/compressed/vmlinux.lds.in
++++ b/arch/arm/boot/compressed/vmlinux.lds.in
+@@ -41,7 +41,9 @@ SECTIONS
+     *(.rodata.*)
+   }
+   .piggydata : {
++    input_data = .;
+     *(.piggydata)
++    input_data_end = .;
+   }
+ 
+   . = ALIGN(4);
+diff --git a/arch/arm/mach-msm/Makefile.boot b/arch/arm/mach-msm/Makefile.boot
+index d79e9d1b..80a2188c 100755
+--- a/arch/arm/mach-msm/Makefile.boot
++++ b/arch/arm/mach-msm/Makefile.boot
+@@ -149,35 +149,35 @@ initrd_phys-$(CONFIG_ARCH_FSM9XXX)	:= 0x12000000
+ #        dtb-$(CONFIG_ARCH_MSM8610)	+= msm8610-v1-qrd-skuab.dtb
+ #        dtb-$(CONFIG_ARCH_MSM8610)	+= msm8610-v2-qrd-skuaa.dtb
+ #        dtb-$(CONFIG_ARCH_MSM8610)	+= msm8610-v2-qrd-skuab.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += msm8610-v1-qrd-skuac.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-mainboard-v1.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g620c-va-v1.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u00-va-v1.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u051-va-v1.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-c00-va-v1.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u00-va-v1.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += msm8610-v2-qrd-skuac.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-mainboard-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g620c-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u00-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u051-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-c00-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u00-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += msm8610-v1-qrd-skuac.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-mainboard-v1.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g620c-va-v1.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u00-va-v1.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u051-va-v1.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-c00-va-v1.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u00-va-v1.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += msm8610-v2-qrd-skuac.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-mainboard-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g620c-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u00-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y530-u051-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-c00-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u00-va-v2.dtb
+ 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g620d-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u251-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u10-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u34-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u00-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u10-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u251-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-c10-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-c00-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u20-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-h870c-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-h871g-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g615-u10-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y330-c00-va-v2.dtb
+-	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y330-c20-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u251-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u10-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g6-u34-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u00-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u10-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u251-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-c10-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-c00-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g630-u20-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-h870c-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-h871g-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-g615-u10-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y330-c00-va-v2.dtb
++#TRIMMED# 	dtb-$(CONFIG_ARCH_MSM8610)      += huawei-y330-c20-va-v2.dtb
+ # MSMSAMARIUM
+    zreladdr-$(CONFIG_ARCH_MSMSAMARIUM)	:= 0x00008000
+ 	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-sim.dtb
+diff --git a/drivers/iommu/msm_iommu-v0.c b/drivers/iommu/msm_iommu-v0.c
+index 99d071b1..70af05ca 100644
+--- a/drivers/iommu/msm_iommu-v0.c
++++ b/drivers/iommu/msm_iommu-v0.c
+@@ -1314,6 +1314,8 @@ static void __print_ctx_regs(void __iomem *base, int ctx)
+ 	       GET_PRRR(base, ctx), GET_NMRR(base, ctx));
+ }
+ 
++static int mdp3_fault_dumped;
++
+ irqreturn_t msm_iommu_fault_handler(int irq, void *dev_id)
+ {
+ 	struct msm_iommu_ctx_drvdata *ctx_drvdata = dev_id;
+@@ -1352,6 +1354,11 @@ irqreturn_t msm_iommu_fault_handler(int irq, void *dev_id)
+ 			pr_err("Unexpected IOMMU page fault!\n");
+ 			pr_err("name    = %s\n", drvdata->name);
+ 			pr_err("context = %s (%d)\n", ctx_drvdata->name, num);
++			if (!mdp3_fault_dumped) {
++				extern void mdp3_dump_ppp_fault_regs(void);
++				mdp3_fault_dumped = 1;
++				mdp3_dump_ppp_fault_regs();
++			}
+ 			pr_err("Interesting registers:\n");
+ 			__print_ctx_regs(base, num);
+ 		}
+diff --git a/drivers/video/msm/mdss/mdp3.c b/drivers/video/msm/mdss/mdp3.c
+index 2487b8a9..411b30c4 100755
+--- a/drivers/video/msm/mdss/mdp3.c
++++ b/drivers/video/msm/mdss/mdp3.c
+@@ -1840,6 +1840,14 @@ static int mdp3_continuous_splash_on(struct mdss_panel_data *pdata)
+ 		goto splash_on_err;
+ 	}
+ 
++	{
++		u32 opm = MDP3_REG_READ(MDP3_PPP_OP_MODE);
++		pr_err("MDIAG_PPP_OP_BEFORE=0x%x\n", opm);
++		MDP3_REG_WRITE(MDP3_PPP_OP_MODE, 0);
++		mb();
++		pr_err("MDIAG_PPP_OP_AFTER=0x%x\n", MDP3_REG_READ(MDP3_PPP_OP_MODE));
++	}
++
+ 	mdp3_irq_register();
+ 
+ 	if (pdata->event_handler) {
+@@ -2189,3 +2197,32 @@ static int __init mdp3_driver_init(void)
+ }
+ 
+ module_init(mdp3_driver_init);
++
++void mdp3_dump_ppp_fault_regs(void)
++{
++	pr_err("MDIAG_FAULT_REG src_size=0x%x sr0=0x%x sr1=0x%x sr3=0x%x sy1=0x%x sy2=0x%x sfmt=0x%x\n",
++		MDP3_REG_READ(MDP3_PPP_SRC_SIZE),
++		MDP3_REG_READ(MDP3_PPP_SRCP0_ADDR),
++		MDP3_REG_READ(MDP3_PPP_SRCP1_ADDR),
++		MDP3_REG_READ(MDP3_PPP_SRCP3_ADDR),
++		MDP3_REG_READ(MDP3_PPP_SRC_YSTRIDE1_ADDR),
++		MDP3_REG_READ(MDP3_PPP_SRC_YSTRIDE2_ADDR),
++		MDP3_REG_READ(MDP3_PPP_SRC_FORMAT));
++	pr_err("MDIAG_FAULT_REG out_size=0x%x dp0=0x%x dp1=0x%x dp3=0x%x dy1=0x%x dy2=0x%x dfmt=0x%x\n",
++		MDP3_REG_READ(MDP3_PPP_OUT_SIZE),
++		MDP3_REG_READ(MDP3_PPP_OUTP0_ADDR),
++		MDP3_REG_READ(MDP3_PPP_OUTP1_ADDR),
++		MDP3_REG_READ(MDP3_PPP_OUTP3_ADDR),
++		MDP3_REG_READ(MDP3_PPP_OUT_YSTRIDE1_ADDR),
++		MDP3_REG_READ(MDP3_PPP_OUT_YSTRIDE2_ADDR),
++		MDP3_REG_READ(MDP3_PPP_OUT_FORMAT));
++	pr_err("MDIAG_FAULT_REG bg0=0x%x bg1=0x%x bg3=0x%x bgy1=0x%x bgy2=0x%x bgfmt=0x%x opmode=0x%x outxy=0x%x\n",
++		MDP3_REG_READ(MDP3_PPP_BGP0_ADDR),
++		MDP3_REG_READ(MDP3_PPP_BGP1_ADDR),
++		MDP3_REG_READ(MDP3_PPP_BGP3_ADDR),
++		MDP3_REG_READ(MDP3_PPP_BG_YSTRIDE1_ADDR),
++		MDP3_REG_READ(MDP3_PPP_BG_YSTRIDE2_ADDR),
++		MDP3_REG_READ(MDP3_PPP_BG_FORMAT),
++		MDP3_REG_READ(MDP3_PPP_OP_MODE),
++		MDP3_REG_READ(MDP3_PPP_OUT_XY));
++}
+diff --git a/drivers/video/msm/mdss/mdp3_ctrl.c b/drivers/video/msm/mdss/mdp3_ctrl.c
+index b28cf7ac..db75bcd2 100755
+--- a/drivers/video/msm/mdss/mdp3_ctrl.c
++++ b/drivers/video/msm/mdss/mdp3_ctrl.c
+@@ -735,9 +735,9 @@ reset_error:
+ 	mutex_unlock(&mdp3_session->lock);
+ 	return rc;
+ }
+-#ifdef CONFIG_HUAWEI_LCD
+-bool reset_done = false;
+-#endif
++#ifdef CONFIG_HUAWEI_LCD
++bool reset_done = false;
++#endif
+ 
+ static int mdp3_ctrl_reset(struct msm_fb_data_type *mfd)
+ {
+@@ -859,6 +859,11 @@ static int mdp3_overlay_set(struct msm_fb_data_type *mfd,
+ 	if (mdp3_session->overlay.id != req->id)
+ 		pr_err("overlay was not released, continue to recover\n");
+ 
++	pr_err("MDIAG_SET id=%u src=%ux%u fmt=0x%x sr=%u,%u,%u,%u dr=%u,%u,%u,%u z=%u flags=0x%x\n",
++		req->id, req->src.width, req->src.height, req->src.format,
++		req->src_rect.x, req->src_rect.y, req->src_rect.w, req->src_rect.h,
++		req->dst_rect.x, req->dst_rect.y, req->dst_rect.w, req->dst_rect.h,
++		req->z_order, req->flags);
+ 	mdp3_session->overlay = *req;
+ 	if (req->id == MSMFB_NEW_REQUEST) {
+ 		mdp3_session->overlay.id = 1;
+@@ -902,6 +907,8 @@ static int mdp3_overlay_queue_buffer(struct msm_fb_data_type *mfd,
+ 		pr_err("fail to get overlay buffer\n");
+ 		return rc;
+ 	}
++	pr_err("MDIAG_PLAY id=0x%x mem=%d off=%u flags=0x%x iova=0x%x addr=0x%x len=0x%x\n",
++		req->id, img->memory_id, img->offset, img->flags, img->iova, data.addr, data.len);
+ 
+ 	rc = mdp3_bufq_push(&mdp3_session->bufq_in, &data);
+ 	if (rc) {
+@@ -1002,11 +1009,11 @@ static int mdp3_ctrl_display_commit_kickoff(struct msm_fb_data_type *mfd,
+ 	if (reset_done && (panel && panel->set_backlight))
+ 		panel->set_backlight(panel, panel->panel_info.bl_max);
+ #else
+-	if (reset_done && (panel && panel->set_backlight))
+-	{
+-		panel->set_backlight(panel, panel->panel_info.bl_max);
+-		reset_done = false;
+-	}
++	if (reset_done && (panel && panel->set_backlight))
++	{
++		panel->set_backlight(panel, panel->panel_info.bl_max);
++		reset_done = false;
++	}
+ 
+ #endif
+ 	mutex_unlock(&mdp3_session->lock);
+@@ -1587,15 +1594,15 @@ static int mdp3_ctrl_ioctl_handler(struct msm_fb_data_type *mfd,
+ 		}
+ 		break;
+ 	case MSMFB_ASYNC_BLIT:
+-#ifdef CONFIG_HUAWEI_LCD
+-		if (!mdp3_iommu_is_attached(MDP3_CLIENT_DMA_P))
+-		{
+-			pr_debug("continuous splash screen, IOMMU not attached\n");
+-			mdp3_ctrl_reset(mfd);
+-			reset_done = true;
+-		}
+-#endif
+-
++#ifdef CONFIG_HUAWEI_LCD
++		if (!mdp3_iommu_is_attached(MDP3_CLIENT_DMA_P))
++		{
++			pr_debug("continuous splash screen, IOMMU not attached\n");
++			mdp3_ctrl_reset(mfd);
++			reset_done = true;
++		}
++#endif
++
+ 
+ 		rc = mdp3_ctrl_async_blit_req(mfd, argp);
+ 		break;
+diff --git a/drivers/video/msm/mdss/mdp3_ppp.c b/drivers/video/msm/mdss/mdp3_ppp.c
+index 30426733..5f3da03a 100755
+--- a/drivers/video/msm/mdss/mdp3_ppp.c
++++ b/drivers/video/msm/mdss/mdp3_ppp.c
+@@ -412,6 +412,17 @@ void mdp3_start_ppp(struct ppp_blit_op *blit_op)
+ 		MDP3_REG_WRITE(MDP3_TFETCH_SOLID_FILL,
+ 					DISABLE_SOLID_FILL);
+ 	}
++	{
++		static int mdiag_k = 0;
++		if (mdiag_k < 50) {
++			mdiag_k++;
++			pr_err("MDIAG_KICK#%d sp0=%p sp1=%p dp0=%p dp1=%p bg0=%p ss=%u ds=%u op=%x sf=%d\n",
++				mdiag_k, blit_op->src.p0, blit_op->src.p1,
++				blit_op->dst.p0, blit_op->dst.p1, blit_op->bg.p0,
++				blit_op->src.stride0, blit_op->dst.stride0,
++				blit_op->mdp_op, blit_op->solid_fill);
++		}
++	}
+ 	mdp3_ppp_kickoff();
+ }
+ 
+@@ -660,6 +671,16 @@ static int mdp3_ppp_blit(struct msm_fb_data_type *mfd,
+ {
+ 	struct ppp_blit_op blit_op;
+ 	int ret = 0;
++	static int mdiag_cnt = 0;
++	if (mdiag_cnt < 50) {
++		mdiag_cnt++;
++		pr_err("MDIAG_PPP#%d src=%ux%u f=%u off=%u p=%u mem=%d addr=%x len=%x pad=%x sr=%u,%u,%u,%u dst=%ux%u f=%u off=%u p=%u mem=%d addr=%x len=%x pad=%x dr=%u,%u,%u,%u fl=%x\n",
++			mdiag_cnt,
++			req->src.width, req->src.height, req->src.format, req->src.offset, req->src.priv, req->src.memory_id, src_data->addr, src_data->len, src_data->padding,
++			req->src_rect.x, req->src_rect.y, req->src_rect.w, req->src_rect.h,
++			req->dst.width, req->dst.height, req->dst.format, req->dst.offset, req->dst.priv, req->dst.memory_id, dst_data->addr, dst_data->len, dst_data->padding,
++			req->dst_rect.x, req->dst_rect.y, req->dst_rect.w, req->dst_rect.h, req->flags);
++	}
+ 
+ 	memset(&blit_op, 0, sizeof(blit_op));
+ 

@@ -1,0 +1,48 @@
+name: publish-diag-kernel
+
+# Copy an already-built c8816d-diag-kernel-<run_id> artifact into a release
+# (so the file can be fetched through a proxy/range download from outside).
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'build-diag-kernel run id'
+        required: true
+        default: '51968941897'
+      release_tag:
+        description: 'release tag to attach assets to'
+        required: true
+        default: 'kernel-diag-20261226'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Download diagnostic kernel artifact (inside GitHub)
+        uses: actions/download-artifact@v4
+        with:
+          name: c8816d-diag-kernel-${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: in
+
+      - name: Inspect artifacts
+        run: |
+          set -e
+          ls -lR in
+          find in -type f -exec sha256sum {} \;
+
+      - name: Upload artifacts to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REL_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -e
+          find in -type f -print0 | xargs -0 -r gh release upload "$REL_TAG" -R "$GITHUB_REPOSITORY" --clobber
+          gh release view "$REL_TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | [.name,.size,.digest] | @tsv'

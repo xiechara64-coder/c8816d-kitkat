@@ -28,12 +28,17 @@ permissions:
 
 jobs:
   build-diag-kernel:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 180
 
     steps:
       - name: Checkout device tree repo
         uses: actions/checkout@v4
+
+      - name: Set up Python 2.7 for kernel 3.4 scripts
+        uses: actions/setup-python@v5
+        with:
+          python-version: '2.7'
 
       - name: Download kernel source / toolchain / boot inputs from release
         env:
@@ -59,6 +64,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/ksrc"
           git apply --whitespace=nowarn "$GITHUB_WORKSPACE/kernel-diag/faultdump-20261226.patch"
+          cp "$GITHUB_WORKSPACE/kernel-diag/faultdump.config" "$RUNNER_TEMP/ksrc/.config"
           echo "=== patched files ==="
           grep -Rcon 'MDIAG_FAULT_REG\|MDIAG_PPP_OP_BEFORE\|MDIAG_SET\|MDIAG_PPP#' \
             drivers/iommu/msm_iommu-v0.c drivers/video/msm/mdss/mdp3.c \
@@ -67,8 +73,8 @@ jobs:
       - name: Build zImage
         run: |
           set -euo pipefail
-          # kernels 3.x call `python` (ubuntu-latest has python3 only)
-          sudo ln -sf /usr/bin/python3 /usr/local/bin/python
+          # kernels 3.x scripts require Python 2.7; setup-python put it on PATH
+          python --version
           cd "$RUNNER_TEMP/ksrc"
           export ARCH=arm
           export CROSS_COMPILE="$RUNNER_TEMP/tool/prebuilt/bin/arm-linux-androideabi-"

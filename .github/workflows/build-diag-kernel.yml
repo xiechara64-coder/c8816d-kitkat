@@ -1,0 +1,104 @@
+name: build-diag-kernel
+
+# Build the C8816D CM-11.0 diagnostic kernel (zImage) and assemble the final
+# boot image using the original Huawei boot template (private tail included).
+#
+# Inputs are uploaded as release assets under the tag in `source_tag`:
+#   kernel-src.tar.gz    - `git archive HEAD` of the local WSL kernel tree
+#                          (AnClark/android_kernel_huawei_c8816 3.4.0 baseline)
+#   toolchain.tar.gz     - Linaro GCC 4.9.2 prebuilt toolchain (prebuilt/...)
+#   boot-inputs.tar.gz   - original boot.img, dt.img,
+#                          ramdisk-new-logsfix-rootdiag.img and
+#                          tools/build-bootimg-cm11.py
+#
+# The diagnostic patch is committed in this repository at
+# kernel-diag/faultdump-20261226.patch and applies on top of source_tag's
+# kernel-src.tar.gz. It adds the one-shot PPP/IOMMU fault-time register dump.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: 'Release tag containing kernel-src/toolchain/boot-inputs assets'
+        required: true
+        default: 'kernel-diag-20261226'
+
+permissions:
+  contents: read
+
+jobs:
+  build-diag-kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout device tree repo
+        uses: actions/checkout@v4
+
+      - name: Download kernel source / toolchain / boot inputs from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dl" "$RUNNER_TEMP/ksrc" "$RUNNER_TEMP/tool" "$RUNNER_TEMP/bootin" "$RUNNER_TEMP/out"
+          gh release download "${{ inputs.source_tag }}" \
+            -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/dl" \
+            --pattern kernel-src.tar.gz --pattern toolchain.tar.gz \
+            --pattern boot-inputs.tar.gz --clobber
+          ls -lh "$RUNNER_TEMP/dl"
+          tar -xzf "$RUNNER_TEMP/dl/kernel-src.tar.gz"   -C "$RUNNER_TEMP/ksrc"
+          tar -xzf "$RUNNER_TEMP/dl/toolchain.tar.gz"    -C "$RUNNER_TEMP/tool"
+          tar -xzf "$RUNNER_TEMP/dl/boot-inputs.tar.gz"  -C "$RUNNER_TEMP/bootin"
+          ls "$RUNNER_TEMP/tool/prebuilt/bin/arm-linux-androideabi-gcc" \
+             "$RUNNER_TEMP/tool/prebuilt/bin/arm-linux-androideabi-ld.bfd"
+          ls -l "$RUNNER_TEMP/bootin/boot.img" "$RUNNER_TEMP/bootin/dt.img" \
+                "$RUNNER_TEMP/bootin/ramdisk-new-logsfix-rootdiag.img"
+
+      - name: Apply diagnostic kernel patch
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ksrc"
+          git apply --whitespace=nowarn "$GITHUB_WORKSPACE/kernel-diag/faultdump-20261226.patch"
+          echo "=== patched files ==="
+          grep -Rcon 'MDIAG_FAULT_REG\|MDIAG_PPP_OP_BEFORE\|MDIAG_SET\|MDIAG_PPP#' \
+            drivers/iommu/msm_iommu-v0.c drivers/video/msm/mdss/mdp3.c \
+            drivers/video/msm/mdss/mdp3_ctrl.c drivers/video/msm/mdss/mdp3_ppp.c || true
+
+      - name: Build zImage
+        run: |
+          set -euo pipefail
+          # kernels 3.x call `python` (ubuntu-latest has python3 only)
+          sudo ln -sf /usr/bin/python3 /usr/local/bin/python
+          cd "$RUNNER_TEMP/ksrc"
+          export ARCH=arm
+          export CROSS_COMPILE="$RUNNER_TEMP/tool/prebuilt/bin/arm-linux-androideabi-"
+          make -j2 LD="${CROSS_COMPILE}ld.bfd" zImage 2>&1 | tee "$RUNNER_TEMP/build-kernel.log"
+          ls -l arch/arm/boot/zImage
+          cp arch/arm/boot/zImage "$RUNNER_TEMP/out/zImage"
+          sha256sum arch/arm/boot/zImage | tee "$RUNNER_TEMP/out/zImage.sha256"
+
+      - name: Assemble boot image with original Huawei template
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/out"
+          python3 "$RUNNER_TEMP/bootin/tools/build-bootimg-cm11.py" \
+            "$RUNNER_TEMP/bootin/boot.img" \
+            "$RUNNER_TEMP/ksrc/arch/arm/boot/zImage" \
+            "$RUNNER_TEMP/bootin/dt.img" \
+            "$RUNNER_TEMP/bootin/ramdisk-new-logsfix-rootdiag.img" \
+            "$RUNNER_TEMP/out/boot-c8816d-faultdump.img" 2>&1 | tee build-boot.log
+          ls -l boot-c8816d-faultdump.img
+          sha256sum boot-c8816d-faultdump.img | tee boot.sha256
+
+      - name: Upload diagnostic kernel + boot artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: c8816d-diag-kernel-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/out/boot-c8816d-faultdump.img
+            ${{ runner.temp }}/out/boot.sha256
+            ${{ runner.temp }}/out/zImage
+            ${{ runner.temp }}/out/zImage.sha256
+            ${{ runner.temp }}/out/build-boot.log
+            ${{ runner.temp }}/build-kernel.log
+          if-no-files-found: error

@@ -4,6 +4,15 @@ name: build-system
 # 手动触发。耗时较长（预计 1-3 小时）。
 on:
   workflow_dispatch:
+    inputs:
+      adreno_mode:
+        description: 'default=original 4.3 GPU libs; moto-msm8226-kk=Moto msm8226 cm-11.0 Adreno userspace libs'
+        required: true
+        default: 'default'
+        type: choice
+        options:
+          - default
+          - moto-msm8226-kk
 
 permissions:
   contents: read
@@ -62,6 +71,9 @@ jobs:
           du -sh "$HOME/android"
 
       - name: '5) Install device/vendor trees + fetch proprietary blobs'
+        env:
+          ADRENO_MODE: ${{ inputs.adreno_mode }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           SRC="$HOME/android"
@@ -91,6 +103,29 @@ jobs:
           ls "$SRC/vendor/huawei/c8816d"
           du -sh "$SRC/vendor/huawei/c8816d/proprietary"
 
+          # Optional: replace the 4.3-era Adreno userspace GPU stack with the
+          # Moto msm8226 cm-11.0 (KitKat) set for A/B testing.
+          if [ "${ADRENO_MODE}" = "moto-msm8226-kk" ]; then
+            echo "=== Install Moto msm8226 KitKat Adreno userspace libs ==="
+            mkdir -p "$HOME/moto-adreno"
+            gh release download moto-msm8226-kk-gpu-20261228 \
+              -R "$GITHUB_REPOSITORY" -p moto-msm8226-kk-adreno.tar.gz \
+              -D "$HOME/moto-adreno" --clobber
+            tar -xzf "$HOME/moto-adreno/moto-msm8226-kk-adreno.tar.gz" -C "$HOME/moto-adreno"
+            cp -a "$HOME/moto-adreno/vendor/lib/." "$SRC/vendor/huawei/c8816d/proprietary/vendor/lib/"
+            if ! grep -q 'libllvm-qcom.so' "$SRC/vendor/huawei/c8816d/c8816d-vendor-blobs.mk"; then
+              cat >> "$SRC/vendor/huawei/c8816d/c8816d-vendor-blobs.mk" <<'ADD_GPU_BLOBS'
+          PRODUCT_COPY_FILES += \
+              vendor/huawei/c8816d/proprietary/vendor/lib/libllvm-qcom.so:system/vendor/lib/libllvm-qcom.so \
+              vendor/huawei/c8816d/proprietary/vendor/lib/libRSDriver_adreno.so:system/vendor/lib/libRSDriver_adreno.so \
+              vendor/huawei/c8816d/proprietary/vendor/lib/librs_adreno.so:system/vendor/lib/librs_adreno.so \
+              vendor/huawei/c8816d/proprietary/vendor/lib/librs_adreno_sha1.so:system/vendor/lib/librs_adreno_sha1.so
+          ADD_GPU_BLOBS
+            fi
+            ls -l "$SRC/vendor/huawei/c8816d/proprietary/vendor/lib/egl/libGLESv2_adreno.so"
+            echo "=== Moto Adreno userspace libs installed ==="
+          fi
+          
       - name: '6) Build system.img inside ubuntu:14.04 container'
         id: build
         continue-on-error: true

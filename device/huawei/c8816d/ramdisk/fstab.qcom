@@ -45,10 +45,10 @@
 
 # ---- 真机实测存在的 ext4 分区（选项取自 [S]）--------------------------------
 /dev/block/platform/msm_sdcc.1/by-name/system       /system         ext4    ro,noload,barrier=1                                               wait
-/dev/block/platform/msm_sdcc.1/by-name/cache        /cache          ext4    nosuid,nodev,barrier=1                                            wait,check,continue
-/dev/block/platform/msm_sdcc.1/by-name/userdata     /data           ext4    nosuid,nodev,barrier=1,noauto_da_alloc                            wait,check,encryptable=footer,continue
-/dev/block/platform/msm_sdcc.1/by-name/persist      /persist        ext4    nosuid,nodev,barrier=1                                            wait,check,continue
-/dev/block/platform/msm_sdcc.1/by-name/log          /log            ext4    nosuid,nodev,barrier=1                                            wait,check,continue
+/dev/block/platform/msm_sdcc.1/by-name/userdata     /data           ext4    nosuid,nodev,barrier=1,noauto_da_alloc                            wait,check,encryptable=footer
+/dev/block/platform/msm_sdcc.1/by-name/cache        /cache          ext4    nosuid,nodev,barrier=1                                            wait,check
+/dev/block/platform/msm_sdcc.1/by-name/persist      /persist        ext4    nosuid,nodev,barrier=1                                            wait,check
+/dev/block/platform/msm_sdcc.1/by-name/log          /log            ext4    nosuid,nodev,barrier=1                                            wait,check
 
 # ---- CM / recovery 必需：以下三项 [C] 有、[S] 无 ----------------------------
 # 真机 fstab 未列这三项，但 CM 的 recovery 需用 /misc 写 bootloader 消息、

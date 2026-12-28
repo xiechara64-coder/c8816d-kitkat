@@ -142,6 +142,63 @@ index d79e9d1b..80a2188c 100755
  # MSMSAMARIUM
     zreladdr-$(CONFIG_ARCH_MSMSAMARIUM)	:= 0x00008000
  	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-sim.dtb
+diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
+index 42b17d2d..f3706cc0 100755
+--- a/drivers/gpu/msm/kgsl.c
++++ b/drivers/gpu/msm/kgsl.c
+@@ -2796,6 +2796,42 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
+ 	return ret;
+ }
+ 
++
++static long kgsl_ioctl_submit_commands(struct kgsl_device_private *dev_priv,
++				      unsigned int cmd, void *data)
++{
++	struct kgsl_submit_commands *param = data;
++	struct kgsl_ringbuffer_issueibcmds oldparam;
++	int result;
++
++	KGSL_DRV_ERR(dev_priv->device,
++		"KGSL_SUBMIT_COMMANDS: ctx=%u flags=0x%x numcmds=%u numsyncs=%u ts=0x%x\n",
++		param->context_id, param->flags, param->numcmds,
++		param->numsyncs, param->timestamp);
++
++	if ((param->flags & KGSL_CONTEXT_SYNC) || param->numsyncs != 0) {
++		KGSL_DRV_ERR(dev_priv->device,
++			"KGSL_SUBMIT_COMMANDS: unsupported flags=0x%x numsyncs=%u\n",
++			param->flags, param->numsyncs);
++		return -EINVAL;
++	}
++	if (param->numcmds == 0 || param->numcmds > 10000)
++		return -EINVAL;
++
++	memset(&oldparam, 0, sizeof(oldparam));
++	oldparam.drawctxt_id = param->context_id;
++	oldparam.ibdesc_addr = (unsigned int)(unsigned long)param->cmdlist;
++	oldparam.numibs = param->numcmds;
++	oldparam.timestamp = param->timestamp;
++	oldparam.flags = param->flags | KGSL_CONTEXT_SUBMIT_IB_LIST;
++
++	result = kgsl_ioctl_rb_issueibcmds(dev_priv,
++			IOCTL_KGSL_RINGBUFFER_ISSUEIBCMDS, &oldparam);
++	if (!result)
++		param->timestamp = oldparam.timestamp;
++	return result;
++}
++
+ typedef long (*kgsl_ioctl_func_t)(struct kgsl_device_private *,
+ 	unsigned int, void *);
+ 
+@@ -2823,6 +2859,9 @@ static const struct {
+ 	KGSL_IOCTL_FUNC(IOCTL_KGSL_RINGBUFFER_ISSUEIBCMDS,
+ 			kgsl_ioctl_rb_issueibcmds,
+ 			KGSL_IOCTL_LOCK | KGSL_IOCTL_WAKE),
++	KGSL_IOCTL_FUNC(IOCTL_KGSL_SUBMIT_COMMANDS,
++			kgsl_ioctl_submit_commands,
++			KGSL_IOCTL_LOCK | KGSL_IOCTL_WAKE),
+ 	KGSL_IOCTL_FUNC(IOCTL_KGSL_CMDSTREAM_READTIMESTAMP,
+ 			kgsl_ioctl_cmdstream_readtimestamp,
+ 			KGSL_IOCTL_LOCK),
 diff --git a/drivers/iommu/msm_iommu-v0.c b/drivers/iommu/msm_iommu-v0.c
 index 99d071b1..70af05ca 100644
 --- a/drivers/iommu/msm_iommu-v0.c
@@ -338,3 +395,50 @@ index 30426733..5f3da03a 100755
  
  	memset(&blit_op, 0, sizeof(blit_op));
  
+diff --git a/include/linux/msm_kgsl.h b/include/linux/msm_kgsl.h
+index 87047d2e..f2b7bf39 100644
+--- a/include/linux/msm_kgsl.h
++++ b/include/linux/msm_kgsl.h
+@@ -21,6 +21,7 @@
+ #define KGSL_CONTEXT_PER_CONTEXT_TS	0x00000040
+ #define KGSL_CONTEXT_USER_GENERATED_TS	0x00000080
+ #define KGSL_CONTEXT_NO_FAULT_TOLERANCE 0x00000200
++#define KGSL_CONTEXT_SYNC               0x00000400
+ /* bits [12:15] are reserved for future use */
+ #define KGSL_CONTEXT_TYPE_MASK          0x01F00000
+ #define KGSL_CONTEXT_TYPE_SHIFT         20
+@@ -805,6 +806,34 @@ struct kgsl_gpumem_sync_cache_bulk {
+ #define IOCTL_KGSL_GPUMEM_SYNC_CACHE_BULK \
+ 	_IOWR(KGSL_IOC_TYPE, 0x3C, struct kgsl_gpumem_sync_cache_bulk)
+ 
++
++/* C8816D/4.4 Adreno compatibility: IOCTL_KGSL_SUBMIT_COMMANDS (from mako KK) */
++struct kgsl_cmd_syncpoint_timestamp {
++	unsigned int context_id;
++	unsigned int timestamp;
++};
++#define KGSL_CMD_SYNCPOINT_TYPE_TIMESTAMP 0
++struct kgsl_cmd_syncpoint_fence { int fd; };
++#define KGSL_CMD_SYNCPOINT_TYPE_FENCE 1
++struct kgsl_cmd_syncpoint {
++	int type;
++	void *priv;
++	unsigned int size;
++};
++struct kgsl_submit_commands {
++	unsigned int context_id;
++	unsigned int flags;
++	struct kgsl_ibdesc *cmdlist;
++	unsigned int numcmds;
++	struct kgsl_cmd_syncpoint *synclist;
++	unsigned int numsyncs;
++	unsigned int timestamp;
++	unsigned int __pad[4];
++};
++#define IOCTL_KGSL_SUBMIT_COMMANDS \
++	_IOWR(KGSL_IOC_TYPE, 0x3D, struct kgsl_submit_commands)
++
++
+ #ifdef __KERNEL__
+ #ifdef CONFIG_MSM_KGSL_DRM
+ int kgsl_gem_obj_addr(int drm_fd, int handle, unsigned long *start,

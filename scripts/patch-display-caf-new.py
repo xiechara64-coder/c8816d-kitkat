@@ -252,30 +252,29 @@ def main():
         'hwc_utils retire_fen_fd',
     )
 
-    # 5. libgralloc{,-compat}/alloc_controller.cpp: do not let the old
-    #    libadreno_utils compute_surface_padding() overwrite the 32px-aligned
-    #    width with a smaller value.  On this Adreno 305, a 540-wide surface
-    #    gives padded width 540 (not 544); HWC/kernel still use stride 544,
-    #    so PPP writes past the 0x1fb000-byte buffer and triggers mdpe_1
-    #    IOMMU faults (FAR 0x604000..0x606fe0).  Keep ALIGN(width,32).
-    # kern_alloc_padding_guard
-    old_padding = (
-        '                int surface_tile_height = 1;   // Linear surface\n'
-        '                aligned_w = LINK_adreno_compute_padding(width, bpp,\n'
-        '                                     surface_tile_height, raster_mode,\n'
-        '                                     padding_threshold);\n'
-    )
-    new_padding = (
-        '                int surface_tile_height = 1;   // Linear surface\n'
-        '                int padded_w = LINK_adreno_compute_padding(width, bpp,\n'
-        '                                     surface_tile_height, raster_mode,\n'
-        '                                     padding_threshold);\n'
-        '                aligned_w = (padded_w > aligned_w) ? padded_w : aligned_w;\n'
-    )
-    for sub in ('libgralloc', 'libgralloc-compat'):
-        replace_once(os.path.join(root, sub, 'alloc_controller.cpp'),
-                     old_padding, new_padding,
-                     sub + ' alloc_controller keep 32px aligned_w')
+    # 5. libhwcomposer/hwc_copybit.cpp: do not align copybit dst width to 32.
+    #    C8816D libadreno_utils compute_surface_padding() returns 540 for a
+    #    540-wide Adreno 305 surface, so gralloc allocates 540-wide buffers
+    #    (size 0x1fb000).  hwc_copybit used ALIGN(width,32)=544 while writing
+    #    through PPP/copybit -> wrote 12KB past allocation -> mdpe_1 IOMMU
+    #    faults at FAR 0x604000..0x606fe0.  Keep gralloc 540; use the real width.
+    hc = os.path.join(root, 'libhwcomposer', 'hwc_copybit.cpp')
+    replace_once(hc,
+        '    buf.w = ALIGN(getWidth(hnd),32);',
+        '    buf.w = getWidth(hnd);',
+        'hwc_copybit clear width')
+    replace_once(hc,
+        '    dst.w = ALIGN(dstHandle->width, 32);',
+        '    dst.w = dstHandle->width;',
+        'hwc_copybit drawRect dst width')
+    replace_once(hc,
+        '    dst.w = ALIGN(fbHandle->width,32);',
+        '    dst.w = fbHandle->width;',
+        'hwc_copybit drawLayer dst width')
+    replace_once(hc,
+        '    dst.w = ALIGN(renderBuffer->width, 32);',
+        '    dst.w = renderBuffer->width;',
+        'hwc_copybit fillColor dst width')
 
     print('All display-caf-new patches applied cleanly.')
 

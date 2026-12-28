@@ -143,10 +143,18 @@ index d79e9d1b..80a2188c 100755
     zreladdr-$(CONFIG_ARCH_MSMSAMARIUM)	:= 0x00008000
  	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-sim.dtb
 diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
-index 42b17d2d..b19d9dcd 100755
+index 42b17d2d..2f3d66e9 100755
 --- a/drivers/gpu/msm/kgsl.c
 +++ b/drivers/gpu/msm/kgsl.c
-@@ -2796,6 +2796,77 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
+@@ -11,6 +11,7 @@
+  *
+  */
+ #include <linux/module.h>
++#include <linux/sync.h>
+ #include <linux/fb.h>
+ #include <linux/file.h>
+ #include <linux/fs.h>
+@@ -2796,6 +2797,90 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
  	return ret;
  }
  
@@ -179,11 +187,24 @@ index 42b17d2d..b19d9dcd 100755
 +			} else if (sync.type == KGSL_CMD_SYNCPOINT_TYPE_FENCE &&
 +			    sync.size == sizeof(struct kgsl_cmd_syncpoint_fence)) {
 +				struct kgsl_cmd_syncpoint_fence f;
++				struct sync_fence *fence;
++				int wr;
 +				memset(&f, 0, sizeof(f));
 +				copy_from_user(&f, sync.priv, sizeof(f));
++				fence = sync_fence_fdget(f.fd);
++				if (IS_ERR(fence)) {
++					KGSL_DRV_ERR(dev_priv->device,
++						"KGSL_SYNC_FENCE fd=%d caller=%u fdget=%ld\n",
++						f.fd, param->context_id, PTR_ERR(fence));
++					return PTR_ERR(fence);
++				}
++				wr = sync_fence_wait(fence, 1000);
 +				KGSL_DRV_ERR(dev_priv->device,
-+					"KGSL_SYNC_FENCE fd=%d caller=%u\n",
-+					f.fd, param->context_id);
++					"KGSL_SYNC_FENCE_WAIT fd=%d caller=%u ret=%d\n",
++					f.fd, param->context_id, wr);
++				sync_fence_put(fence);
++				if (wr < 0)
++					return wr;
 +			} else {
 +				KGSL_DRV_ERR(dev_priv->device,
 +					"KGSL_SYNC_OTHER type=%d size=%u caller=%u\n",
@@ -224,7 +245,7 @@ index 42b17d2d..b19d9dcd 100755
  typedef long (*kgsl_ioctl_func_t)(struct kgsl_device_private *,
  	unsigned int, void *);
  
-@@ -2823,6 +2894,9 @@ static const struct {
+@@ -2823,6 +2908,9 @@ static const struct {
  	KGSL_IOCTL_FUNC(IOCTL_KGSL_RINGBUFFER_ISSUEIBCMDS,
  			kgsl_ioctl_rb_issueibcmds,
  			KGSL_IOCTL_LOCK | KGSL_IOCTL_WAKE),

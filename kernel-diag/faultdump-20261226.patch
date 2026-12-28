@@ -143,10 +143,10 @@ index d79e9d1b..80a2188c 100755
     zreladdr-$(CONFIG_ARCH_MSMSAMARIUM)	:= 0x00008000
  	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-sim.dtb
 diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
-index 42b17d2d..f3706cc0 100755
+index 42b17d2d..b19d9dcd 100755
 --- a/drivers/gpu/msm/kgsl.c
 +++ b/drivers/gpu/msm/kgsl.c
-@@ -2796,6 +2796,42 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
+@@ -2796,6 +2796,77 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
  	return ret;
  }
  
@@ -163,10 +163,45 @@ index 42b17d2d..f3706cc0 100755
 +		param->context_id, param->flags, param->numcmds,
 +		param->numsyncs, param->timestamp);
 +
-+	if ((param->flags & KGSL_CONTEXT_SYNC) || param->numsyncs != 0) {
++	if (param->flags & KGSL_CONTEXT_SYNC) {
++		struct kgsl_cmd_syncpoint sync;
++		memset(&sync, 0, sizeof(sync));
++		if (param->numsyncs == 1 && param->synclist &&
++		    !copy_from_user(&sync, param->synclist, sizeof(sync))) {
++			if (sync.type == KGSL_CMD_SYNCPOINT_TYPE_TIMESTAMP &&
++			    sync.size == sizeof(struct kgsl_cmd_syncpoint_timestamp)) {
++				struct kgsl_cmd_syncpoint_timestamp ts;
++				memset(&ts, 0, sizeof(ts));
++				copy_from_user(&ts, sync.priv, sizeof(ts));
++				KGSL_DRV_ERR(dev_priv->device,
++					"KGSL_SYNC_TS ctx=%u ts=%u caller=%u\n",
++					ts.context_id, ts.timestamp, param->context_id);
++			} else if (sync.type == KGSL_CMD_SYNCPOINT_TYPE_FENCE &&
++			    sync.size == sizeof(struct kgsl_cmd_syncpoint_fence)) {
++				struct kgsl_cmd_syncpoint_fence f;
++				memset(&f, 0, sizeof(f));
++				copy_from_user(&f, sync.priv, sizeof(f));
++				KGSL_DRV_ERR(dev_priv->device,
++					"KGSL_SYNC_FENCE fd=%d caller=%u\n",
++					f.fd, param->context_id);
++			} else {
++				KGSL_DRV_ERR(dev_priv->device,
++					"KGSL_SYNC_OTHER type=%d size=%u caller=%u\n",
++					sync.type, sync.size, param->context_id);
++			}
++		} else {
++			KGSL_DRV_ERR(dev_priv->device,
++				"KGSL_SYNC_NOCOPY numsyncs=%u caller=%u\n",
++				param->numsyncs, param->context_id);
++		}
++		/* crude no-op success for sync-only submission */
++		param->timestamp = 0;
++		return 0;
++	}
++	if (param->numsyncs != 0) {
 +		KGSL_DRV_ERR(dev_priv->device,
-+			"KGSL_SUBMIT_COMMANDS: unsupported flags=0x%x numsyncs=%u\n",
-+			param->flags, param->numsyncs);
++			"KGSL_SUBMIT_COMMANDS: unsupported numsyncs=%u\n",
++			param->numsyncs);
 +		return -EINVAL;
 +	}
 +	if (param->numcmds == 0 || param->numcmds > 10000)
@@ -189,7 +224,7 @@ index 42b17d2d..f3706cc0 100755
  typedef long (*kgsl_ioctl_func_t)(struct kgsl_device_private *,
  	unsigned int, void *);
  
-@@ -2823,6 +2859,9 @@ static const struct {
+@@ -2823,6 +2894,9 @@ static const struct {
  	KGSL_IOCTL_FUNC(IOCTL_KGSL_RINGBUFFER_ISSUEIBCMDS,
  			kgsl_ioctl_rb_issueibcmds,
  			KGSL_IOCTL_LOCK | KGSL_IOCTL_WAKE),

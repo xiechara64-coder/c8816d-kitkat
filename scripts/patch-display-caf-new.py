@@ -288,7 +288,7 @@ def main():
             '    size = (bufferSize >= size)? bufferSize : size;\n',
             '    size = (bufferSize >= size)? bufferSize : size;\n'
             '    /* C8816D: ensure MDP3 DMA over-fetch stays inside the ION mapping */\n'
-            '    size = ALIGN(size + 0x4000, getpagesize());\n',
+            '    size = ALIGN(size + 0x4000, (size_t)getpagesize());\n',
             rel + ' tail padding')
 
     print('All display-caf-new patches applied cleanly.')

@@ -143,7 +143,7 @@ index d79e9d1b..80a2188c 100755
     zreladdr-$(CONFIG_ARCH_MSMSAMARIUM)	:= 0x00008000
  	dtb-$(CONFIG_ARCH_MSMSAMARIUM)	+= msmsamarium-sim.dtb
 diff --git a/drivers/gpu/msm/kgsl.c b/drivers/gpu/msm/kgsl.c
-index 42b17d2d..2f3d66e9 100755
+index 42b17d2d..2f4ad80a 100755
 --- a/drivers/gpu/msm/kgsl.c
 +++ b/drivers/gpu/msm/kgsl.c
 @@ -11,6 +11,7 @@
@@ -154,7 +154,7 @@ index 42b17d2d..2f3d66e9 100755
  #include <linux/fb.h>
  #include <linux/file.h>
  #include <linux/fs.h>
-@@ -2796,6 +2797,90 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
+@@ -2796,6 +2797,100 @@ static long kgsl_ioctl_timestamp_event(struct kgsl_device_private *dev_priv,
  	return ret;
  }
  
@@ -215,8 +215,18 @@ index 42b17d2d..2f3d66e9 100755
 +				"KGSL_SYNC_NOCOPY numsyncs=%u caller=%u\n",
 +				param->numsyncs, param->context_id);
 +		}
-+		/* crude no-op success for sync-only submission */
-+		param->timestamp = 0;
++		/* return a valid retired timestamp for the sync-only submission */
++		{
++			struct kgsl_context *sctx = kgsl_context_get_owner(dev_priv, param->context_id);
++			if (sctx) {
++				param->timestamp = kgsl_readtimestamp(dev_priv->device, sctx, KGSL_TIMESTAMP_RETIRED);
++				kgsl_context_put(sctx);
++			} else {
++				param->timestamp = 0;
++			}
++			KGSL_DRV_ERR(dev_priv->device, "KGSL_SYNC_RET ctx=%u ts=0x%x\n",
++				param->context_id, param->timestamp);
++		}
 +		return 0;
 +	}
 +	if (param->numsyncs != 0) {
@@ -245,7 +255,7 @@ index 42b17d2d..2f3d66e9 100755
  typedef long (*kgsl_ioctl_func_t)(struct kgsl_device_private *,
  	unsigned int, void *);
  
-@@ -2823,6 +2908,9 @@ static const struct {
+@@ -2823,6 +2918,9 @@ static const struct {
  	KGSL_IOCTL_FUNC(IOCTL_KGSL_RINGBUFFER_ISSUEIBCMDS,
  			kgsl_ioctl_rb_issueibcmds,
  			KGSL_IOCTL_LOCK | KGSL_IOCTL_WAKE),

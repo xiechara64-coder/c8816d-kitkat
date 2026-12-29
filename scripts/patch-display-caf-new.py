@@ -276,6 +276,21 @@ def main():
         '    dst.w = renderBuffer->width;',
         'hwc_copybit fillColor dst width')
 
+    # 6. libgralloc & libgralloc-compat gpu.cpp: pad the allocation size.
+    #    C8816D's MDP3 DMA over-fetches past the end of 540-stride RGBA
+    #    buffers by up to ~0xd80 bytes (mdps_0 IOMMU faults at 0x2fb000 /
+    #    0x4fb000..0x4fb000+0xd80).  Keep width/stride at 540 (what the
+    #    Adreno GL driver expects) but add 16KB tail padding to the ION
+    #    allocation so those last-line reads stay inside mapped memory.
+    for rel in ('libgralloc/gpu.cpp', 'libgralloc-compat/gpu.cpp'):
+        gp = os.path.join(root, rel)
+        replace_once(gp,
+            '    size = (bufferSize >= size)? bufferSize : size;\n',
+            '    size = (bufferSize >= size)? bufferSize : size;\n'
+            '    /* C8816D: ensure MDP3 DMA over-fetch stays inside the ION mapping */\n'
+            '    size = ALIGN(size + 0x4000, getpagesize());\n',
+            rel + ' tail padding')
+
     print('All display-caf-new patches applied cleanly.')
 
 
